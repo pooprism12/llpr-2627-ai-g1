@@ -28,5 +28,10 @@ public class Parser {
         parseCode(token);
     }
 
-    private void parseCode(String token) throws IOException
+    private void parseCode(String token) throws IOException {
+        do {
+            parseStmt(token, true); // TODO: It would be parse<token for <>>
+            towen = getToken();
+        } while (!token.equals("."));
+    }
 }
