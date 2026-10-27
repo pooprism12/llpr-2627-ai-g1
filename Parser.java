@@ -140,10 +140,10 @@ public class Parser {
             Token name = expect(TokenType.T_IDENTIFIER, "name"); // The ID
             if (match(TokenType.T_SEMICOLON)) {
                 // Global variable declaration
-                parseVarDeclar(); // TODO
+                parseVarDeclare(); // TODO
             } else if (match(TokenType.T_OPEN_PARENTHESIS)) {
                 // Function declaration
-                parseFuncDeclar(); // TODO
+                parseFuncDeclare(); // TODO
                 if (name.getValue().equals("prime")) {
                     if (primeSeen) {
                         throw new RuntimeException("Multiple prime functions found");
@@ -170,5 +170,38 @@ public class Parser {
         expect(TokenType.T_STRING, "$");
     }
 
+
+    // <type> ::= T_INT | T_CONSTANT T_INT
+    //          T_FLOAT | T_CONSTANT T_FLOAT
+    //          T_BOOLEAN | T_CONSTANT T_BOOLEAN
+    //          T_CHAR | T_CONSTANT T_CHAR
+    //          T_VOID
+    private Token parseType() {
+        boolean isConstant = match(TokenType.T_CONSTANT);
+
+        switch(current().getDatatype()) {
+            case T_INT:
+            case T_FLOAT:
+            case T_BOOLEAN:
+            case T_CHAR:
+                return advance();
+            case T_VOID:
+                // checks if "const void" ts not allowed
+                if (isConstant) {
+                    throw new RuntimeException("Unexpected token: " + current().getValue() + "void cannot be locked");
+                }
+                return advance();
+            default:
+                throw new RuntimeException("Expected a type but got '" + current().getValue() + "'");
+        }
+    }
+
+    private void parseVarDeclare(String token) {
+
+    }
+
+    private void parseFuncDeclare(String token) {
+
+    }
 
 }
