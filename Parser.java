@@ -1,15 +1,20 @@
 import java.io.*;
 import java.util.*;
+import java.util.List;
 
 public class Parser {
-    private List<Token> tokens;
-    private int pos;
+    private int pos = 0;
+    // Final to make it a constant
+    private final List<Token> tokens;
+
     private String line;
     private Scanner scan;
     private int[] vars;
     private String[] vars_id;
 
-    public Parser() {
+    public Parser(List<Token> tokens) {
+        this.tokens = tokens;
+
         line = "";
         scan = new Scanner(System.in);
         vars = new int[256];
@@ -21,22 +26,149 @@ public class Parser {
         }
     }
 
+    // *****************
+    // HELPERS
+    // *****************
+
+    /*
+     * Returns the next token in the list without consuming it
+     */
+    public Token peek(int offset) {
+        int i = pos + offset;
+        if (i >= tokens.size()-1) {
+            return new Token(TokenType.T_EOF, ""); // end of file
+        }
+        return tokens.get(i);
+    }
+
+    /*
+    Return the token of the current position, without any offset
+     */
+    private Token current() {
+        return peek(0);
+    }
+
+
+    /*
+     * Checks if the current token matches the given type
+     */
+    private boolean checkType(TokenType type) {
+        if (current().getDatatype() == type) {
+            return true;
+        }
+        return false;
+    }
+
+    /*
+    Advance one position of your token list and return the token of the current position
+     */
+    private Token advance() {
+        Token t = current();
+        pos++;
+        return t;
+    }
+
+    /*
+    Check if the current token is t before consuming it and moving to the next token in the list
+    */
+    private boolean match(TokenType t) {
+        if (checkType(t)) {
+            advance();
+            return true;
+        }
+        return false;
+    }
+
+    /*
+    The expected token is t, if the current token is t, consume it and move to the next token in the list, otherwise throw an error
+     */
+    private Token expect(TokenType t, String ID) {
+        if (checkType(t)) {
+            return advance();
+        }
+        throw new RuntimeException("Expected token of type " + t);
+    }
+
+    /*
+    Check if the type is the one required for a type declaration, if it is, return true, otherwise return false
+     */
+    private boolean isTypeStart() {
+        switch(current().getDatatype()) {
+            case T_INT:
+            case T_FLOAT:
+            case T_CHAR:
+            case T_VOID:
+            case T_CONSTANT:
+            case T_BOOLEAN:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /*
+     * Runs the parser
+     * @throws IOException if an I/O error occurs
+     */
     public void run() throws IOException {
         String token;
 
         System.out.println("Welcome to Programming Languages...");
-        String input = new String(System.in.readAllBytes());
-        tokens = new Scanner(input).tokenize();
-        pos = 0;
 
-        getToken();
-        parseCode();
+        token = getToken();
+        parseCode(token);
     }
 
     private void parseCode(String token) throws IOException {
-        do {
-            parseStmt(token, true); // TODO: It would be parse<token for <>>
-            towen = getToken();
-        } while (!token.equals("."));
+        while(checkType(TokenType.T_EOF) == false) {
+            parseImport(token, true);
+        }
+        // TODO: the struct has to be parsed differently
+
+        // Global variables and functions both begin with <type> <ID>
+        // So only difference is the token after the ID
+        // If it is a semicolon, then it is a global variable, if it is an open parenthesis, then it is a function
+        // Also whether the main has been seen yet or not
+        boolean primeSeen = false;
+        while(!checkType(TokenType.T_EOF)) {
+            if (!isTypeStart()) {
+                throw new RuntimeException("Unexpected token: " + current().getValue() + "Expected global variable or function");
+            }
+
+            parseType(); // TODO
+
+            Token name = expect(TokenType.T_IDENTIFIER, "name"); // The ID
+            if (match(TokenType.T_SEMICOLON)) {
+                // Global variable declaration
+                parseVarDeclar(); // TODO
+            } else if (match(TokenType.T_OPEN_PARENTHESIS)) {
+                // Function declaration
+                parseFuncDeclar(); // TODO
+                if (name.getValue().equals("prime")) {
+                    if (primeSeen) {
+                        throw new RuntimeException("Multiple prime functions found");
+                    }
+                    primeSeen = true;
+                }
+            } else {
+                throw new RuntimeException("Unexpected token: " + current().getValue());
+            }
+        }
+        if (!primeSeen) {
+            throw new RuntimeException("No prime function found");
+        } else {
+            System.out.println("Parsing completed successfully.");
+        }
+
     }
+
+    // <import> ::= T_INCLUDE $ <identifier> $
+    private void parseImport (String token, boolean isStmt) {
+        expect(TokenType.T_INCLUDE, "fanumtax");
+        expect(TokenType.T_STRING, "$");
+        expect(TokenType.T_SEMICOLON, "ID");
+        expect(TokenType.T_STRING, "$");
+    }
+
+
 }

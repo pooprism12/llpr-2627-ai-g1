@@ -58,11 +58,11 @@ public class Scanner {
 
         for (int i = 0; i < tokenPatterns.length; i++) {
             Pattern pattern = Pattern.compile("^" + tokenPatterns[i]);
-            Matcher matcher = pattern.matcher(input.substring(currentPosition));
+            Matcher matcher = pattern.matcher(input.substring(pos));
 
             if (matcher.find()) {
                 String value = matcher.group();
-                currentPosition += value.length();
+                pos += value.length();
                 return new Token(tokenTypes[i], value);
             }
         }
