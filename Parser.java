@@ -200,7 +200,7 @@ public class Parser {
     //      | <type> <identifier> T_EQUAL <expression> T_SEMICOLON
     //
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
-    private Token parseVarDeclare() {
+    private void parseVarDeclare() {
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
             parseExpression(); // TODO
