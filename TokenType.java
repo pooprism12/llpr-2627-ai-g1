@@ -39,5 +39,17 @@ public enum TokenType {
     T_TO,
     T_OR,
     T_AND,
-    T_SQUARE
+    T_SQUARE,
+    T_IDENTIFIER,
+    T_INT_LIT,
+    T_FLOAT_LIT,
+    T_STRING,
+    T_COMMA,
+    T_PLUS,
+    T_MINUS,
+    T_STAR,
+    T_SLASH,
+    T_PERCENT,
+    T_NOT,
+    T_EOF
 }
