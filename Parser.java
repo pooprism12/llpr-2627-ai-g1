@@ -2,6 +2,8 @@ import java.io.*;
 import java.util.*;
 
 public class Parser {
+    private List<Token> tokens;
+    private int pos;
     private String line;
     private Scanner scan;
     private int[] vars;
@@ -23,9 +25,12 @@ public class Parser {
         String token;
 
         System.out.println("Welcome to Programming Languages...");
+        String input = new String(System.in.readAllBytes());
+        tokens = new Scanner(input).tokenize();
+        pos = 0;
 
-        token = getToken();
-        parseCode(token);
+        getToken();
+        parseCode();
     }
 
     private void parseCode(String token) throws IOException {
