@@ -3,6 +3,7 @@ import java.util.*;
 import java.util.List;
 
 
+
 public class Parser {
     private int pos = 0;
     // Final to make it a constant
@@ -83,7 +84,7 @@ public class Parser {
     /*
     The expected token is t, if the current token is t, consume it and move to the next token in the list, otherwise throw an error
      */
-    private Token expect(TokenType t) {
+    private Token expect(TokenType t, String ID) {
         if (checkType(t)) {
             return advance();
         }
@@ -121,15 +122,54 @@ public class Parser {
     }
 
     private void parseCode(String token) throws IOException {
-        do {
-            parseStmt(token, true); // TODO: It would be parse<token for <>>
-            token = getToken();
-        } while (!token.equals("."));
+        while(checkType(TokenType.T_EOF) == false) {
+            parseImport(token, true);
+        }
+        // TODO: the struct has to be parsed differently
+
+        // Global variables and functions both begin with <type> <ID>
+        // So only difference is the token after the ID
+        // If it is a semicolon, then it is a global variable, if it is an open parenthesis, then it is a function
+        // Also whether the main has been seen yet or not
+        boolean primeSeen = false;
+        while(!checkType(TokenType.T_EOF)) {
+            if (!isTypeStart()) {
+                throw new RuntimeException("Unexpected token: " + current().getValue() + "Expected global variable or function");
+            }
+
+            parseType(); // TODO
+
+            Token name = expect(TokenType.T_IDENTIFIER, "name"); // The ID
+            if (match(TokenType.T_SEMICOLON)) {
+                // Global variable declaration
+                parseVarDeclar(); // TODO
+            } else if (match(TokenType.T_OPEN_PARENTHESIS)) {
+                // Function declaration
+                parseFuncDeclar(); // TODO
+                if (name.getValue().equals("prime")) {
+                    if (primeSeen) {
+                        throw new RuntimeException("Multiple prime functions found");
+                    }
+                    primeSeen = true;
+                }
+            } else {
+                throw new RuntimeException("Unexpected token: " + current().getValue());
+            }
+        }
+        if (!primeSeen) {
+            throw new RuntimeException("No prime function found");
+        } else {
+            System.out.println("Parsing completed successfully.");
+        }
+
     }
 
-    private void parseStmt (String token, boolean isStmt) {
-        symbol = getNextSymbol;
-
+    // <import> ::= T_INCLUDE $ <identifier> $
+    private void parseImport (String token, boolean isStmt) {
+        expect(TokenType.T_INCLUDE, "fanumtax");
+        expect(TokenType.T_STRING, "$");
+        expect(TokenType.T_SEMICOLON, "ID");
+        expect(TokenType.T_STRING, "$");
     }
 
 
