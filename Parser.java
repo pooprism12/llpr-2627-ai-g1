@@ -196,11 +196,23 @@ public class Parser {
         }
     }
 
-    private void parseVarDeclare(String token) {
+    // <variable-declaration> ::= <type> <identifier> T_SEMICOLON
+    //      | <type> <identifier> T_EQUAL <expression> T_SEMICOLON
+    //
+    // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
+    private Token parseVarDeclare() {
+        // homo is equal sign
+        if (match(TokenType.T_EQUAL)) {
+            parseExpression(); // TODO
+        }
+        expect(TokenType.T_SEMICOLON, "';'");
+    }
+
+    private Token parseExpression() {
 
     }
 
-    private void parseFuncDeclare(String token) {
+    private Token parseFuncDeclare(String token) {
 
     }
 
