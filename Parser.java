@@ -321,7 +321,7 @@ public class Parser {
     //          T_BOOLEAN | T_CONSTANT T_BOOLEAN
     //          T_CHAR | T_CONSTANT T_CHAR
     //          T_VOID
-    yap($hello age:int$)slay
+
 
     private Token parseType() {
         boolean isConstant = match(TokenType.T_CONSTANT);
