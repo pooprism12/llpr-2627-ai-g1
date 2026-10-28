@@ -170,6 +170,33 @@ public class Parser {
         expect(TokenType.T_STRING, "$");
     }
 
+    // <while-statement> ::= T_WHILE (<condition-list>) <block>
+    private void parseWhile() {
+        expect(TokenType.T_WHILE, "cooking");
+        expect(TokenType.T_OPEN_PARENTHESIS, "four");
+        parseConditionList(); // TODO
+        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
+        parseBlock(); // TODO
+    }
+
+    // <for-statement> ::= T_FOR <identifier> <integer> T_TO <identifier> <block>
+    private void parseFor() {
+        expect(TokenType.T_FOR, "farming");
+        // expect(TokenType.T_IDENTIFIER, "asdjasdfadhsf")
+        // expect(TokenType.T_INT_LIT, "a start number or smth idk");
+        expect(TokenType.T_TO, "to");
+        // expect(TokenType.T_IDENTIFIER, "end var?");
+        parseBlock(); // TODO
+    }
+
+    private void parseConditionList() {
+        // TODO
+    }
+
+    private void parseBlock() {
+        // TODO
+    }
+
 
     // <type> ::= T_INT | T_CONSTANT T_INT
     //          T_FLOAT | T_CONSTANT T_FLOAT
@@ -208,8 +235,21 @@ public class Parser {
         expect(TokenType.T_SEMICOLON, "';'");
     }
 
-    private Token parseExpression() {
-
+    // <expression> ::= <term>
+    //      | (<expression> + <term>)
+    //      | (<expression> - <term>)
+    //
+    // <term> ::= <factor>
+    //      | (<term> * <factor>)
+    //      | (<term> / <factor>)
+    //      | (<term> % <factor>)
+    //
+    // <factor> ::= T_INT
+    //      | T_FLOAT
+    //      | <identifier>
+    //      | ( <expression> )
+    private void parseExpression() {
+        // TODO
     }
 
     private Token parseFuncDeclare(String token) {
