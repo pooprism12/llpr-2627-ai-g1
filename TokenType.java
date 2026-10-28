@@ -1,58 +1,28 @@
+// Tokens returned by the scanner. Must match the "accept" column of DFAtable.csv
 public enum TokenType {
-    T_INT,
-    T_FLOAT,
-    T_COLON,
-    T_VOID,
-    T_EXIT,
-    T_NULL,
-    T_DEFINE,
-    T_BREAK,
-    T_INCLUDE,
-    T_BOOLEAN,
-    T_SCAN,
-    T_EQUAL,
-    T_STRUCT,
-    T_CONSTANT,
-    T_DEFAULT,
-    T_ABORT,
-    T_SEMICOLON,
-    T_CASE,
-    T_PRINT,
-    T_CHAR,
-    T_QUOTATION,
-    T_IF,
-    T_ELIF,
-    T_ELSE,
-    T_TRUE,
-    T_FALSE,
-    T_OPEN_BRACKET,
-    T_CLOSE_BRACKET,
-    T_OPEN_PARENTHESIS,
-    T_CLOSED_PARENTHESIS,
-    T_GREAT_EQUAL,
-    T_GREATER,
-    T_WHILE,
-    T_SWITCH,
-    T_EQUAL_EQUAL,
-    T_RETURN,
-    T_FOR,
-    T_TO,
-    T_OR,
-    T_AND,
-    T_SQUARE,
-    T_IDENTIFIER,
-    T_INT_LIT,
-    T_FLOAT_LIT,
-    T_STRING,
-    T_COMMA,
-    T_PLUS,
-    T_MINUS,
-    T_STAR,
-    T_SLASH,
-    T_PERCENT,
-    T_NOT,
-    T_EOF,
-    T_STRING_INSTMT,
-    T_INT_INSTMT,
-    T_FLOAT_INSTMT
+    T_NO_STATE,
+
+    // identifiers and literals
+    T_IDENTIFIER, T_INT_LIT, T_FLOAT_LIT, T_STRING,
+
+    // types
+    T_INT, T_FLOAT, T_BOOLEAN, T_CHAR, T_VOID, T_CONSTANT, T_STRUCT,
+
+    // control flow
+    T_IF, T_ELIF, T_ELSE, T_WHILE, T_FOR, T_TO, T_SWITCH, T_CASE, T_DEFAULT,
+    T_BREAK, T_RETURN, T_EXIT, T_ABORT,
+
+    // other keywords
+    T_MAIN, T_INCLUDE, T_DEFINE, T_PRINT, T_SCAN, T_NULL, T_TRUE, T_FALSE,
+
+    // operators
+    T_EQUAL, T_EQUAL_EQUAL, T_GREATER, T_GREAT_EQUAL, T_AND, T_OR,
+    T_PLUS, T_MINUS, T_STAR, T_SLASH, T_PERCENT, T_NOT,
+
+    // delimiters and symbols
+    T_SEMICOLON, T_COLON, T_COMMA, T_OPEN_BRACKET, T_CLOSE_BRACKET,
+    T_OPEN_PARENTHESIS, T_CLOSED_PARENTHESIS, T_QUOTATION, T_SQUARE,
+
+    // end of input (needed by the parser)
+    T_EOF
 }
