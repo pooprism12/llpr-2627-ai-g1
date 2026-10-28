@@ -322,35 +322,7 @@ public class Parser {
     //          T_CHAR | T_CONSTANT T_CHAR
     //          T_VOID
 
-    private void ParseStatement(int kind) {
-        switch (kind) {
-            case 1:
-                parseVarDeclare();
-                break;
-            case 2:
-                parseAssignment();
-                break;
-            case 3:
-                parseIf();
-                break;
-            case 4:
-                parseWhile();
-                break;
-            case 5:
-                parseFor();
-                break;
-            case 6:
-                parseReturn();
-                break;
-            case 7:
-                parsePrint();
-                break;
-            default:
-                throw new RuntimeException("Expected a statement but got '" + current().getValue() + "'");
-        }
-        return null;
 
-    }
     private Token parseType() {
         boolean isConstant = match(TokenType.T_CONSTANT);
 
