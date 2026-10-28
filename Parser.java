@@ -206,6 +206,50 @@ public class Parser {
     //               | <while-statement> | <for-statement>
     //               | <return-statement> | <print-statement>
     private void parseStatement() {
+        if (isTypeStart()) {
+            parseType();
+            expect(TokenType.T_IDENTIFIER, "var name");
+            parseVarDeclare();
+            return;
+        }
+
+        switch (current().getDatatype()) {
+            case T_IDENTIFIER:
+                parseAssignment();
+                break;
+            case T_IF:
+                parseIf();
+                break;
+            case T_WHILE:
+                parseWhile();
+                break;
+            case T_FOR:
+                parseFor();
+                break;
+            case T_RETURN:
+                parseReturn();
+                break;
+            case T_PRINT:
+                parsePrint();
+                break;
+            default:
+                throw new RuntimeException("Expected a statement but got '" + current().getValue() + "'");
+        }
+    }
+
+    private void parseAssignment() {
+        // TODO
+    }
+
+    private void parseIf() {
+        // TODO
+    }
+
+    private void parseReturn() {
+        // TODO
+    }
+
+    private void parsePrint() {
         // TODO
     }
 
