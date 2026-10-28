@@ -190,7 +190,13 @@ public class Parser {
     }
 
     private void parseConditionList() {
-        // TODO
+//        parseIf();
+//        parseBlock();
+//        expect(TokenType.T_ELIF, "tungtung");
+//        parseConditionList();
+//        parseBlock();
+//        expect(TokenType.T_ELSE, "sahur");
+//        parseBlock();
     }
 
     // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
@@ -247,14 +253,19 @@ public class Parser {
 
     // <if-statement> ::= T_IF (<condition-list>) <block> <else-if_list> <else>
     private void parseIf() {
+        boolean hasElif = false;
         expect(TokenType.T_IF, "tung");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         parseConditionList();
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
         parseBlock();
-
-        boolean hasElif = false;
-
+        if(match(TokenType.T_ELIF)) {
+            hasElif = true;
+        }
+        if (hasElif){
+            expect(TokenType.T_ELIF, "tungtung");
+            parseBlock();
+        }
         // <else-if_list> ::= <else-if> <else-if_plus>
         // <else-if_plus> ::= <else-if_list> | ε
         // <else-if> ::= T_ELSE_IF (<condition-list>) <block>
@@ -268,14 +279,40 @@ public class Parser {
     // <return-statement> ::= T_RETURN <expression> T_SEMICOLON
     private void parseReturn() {
         expect(TokenType.T_RETURN, "serving");
-        parseExpression();
+        expect(TokenType.T_IDENTIFIER, "var name");
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
+
+    private void parseVariableInStmt() {
+        if (match(TokenType.T_STRING_INSTMT)) {
+            expect(TokenType.T_IDENTIFIER, "var name");
+        } else if (match(TokenType.T_INT_INSTMT)) {
+            expect(TokenType.T_IDENTIFIER, "var name");
+        } else if (match(TokenType.T_FLOAT_INSTMT)) {
+            expect(TokenType.T_IDENTIFIER, "var name");
+        } else {
+            throw new RuntimeException("Expected a variable in statement but got '" + current().getValue() + "'");)) {
+
+        }
+    }
+
+
     // <print-statement> ::= T_PRINT <expression> T_SEMICOLON
     private void parsePrint() {
+        boolean percentage = false;
         expect(TokenType.T_PRINT, "yap");
-        parseExpression();
+        expect(TokenType.T_OPEN_PARENTHESIS, "(");
+        expect(TokenType.T_QUOTATION, "$");
+        expect(TokenType.T_STRING, "string literal");
+        if (expect(TokenType.T_PERCENT, "percentage") == null) {
+            percentage = false;
+        } else {
+            percentage = true;
+            parseVariableInStmt();
+        }
+        expect(TokenType.T_QUOTATION, "$");
+        expect(TokenType.T_CLOSED_PARENTHESIS, ")");
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
@@ -284,6 +321,36 @@ public class Parser {
     //          T_BOOLEAN | T_CONSTANT T_BOOLEAN
     //          T_CHAR | T_CONSTANT T_CHAR
     //          T_VOID
+
+    private void ParseStatement(int kind) {
+        switch (kind) {
+            case 1:
+                parseVarDeclare();
+                break;
+            case 2:
+                parseAssignment();
+                break;
+            case 3:
+                parseIf();
+                break;
+            case 4:
+                parseWhile();
+                break;
+            case 5:
+                parseFor();
+                break;
+            case 6:
+                parseReturn();
+                break;
+            case 7:
+                parsePrint();
+                break;
+            default:
+                throw new RuntimeException("Expected a statement but got '" + current().getValue() + "'");
+        }
+        return null;
+
+    }
     private Token parseType() {
         boolean isConstant = match(TokenType.T_CONSTANT);
 

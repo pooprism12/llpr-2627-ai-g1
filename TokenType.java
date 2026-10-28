@@ -51,5 +51,8 @@ public enum TokenType {
     T_SLASH,
     T_PERCENT,
     T_NOT,
-    T_EOF
+    T_EOF,
+    T_STRING_INSTMT,
+    T_INT_INSTMT,
+    T_FLOAT_INSTMT
 }
