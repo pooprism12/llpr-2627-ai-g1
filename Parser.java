@@ -174,18 +174,18 @@ public class Parser {
     private void parseWhile() {
         expect(TokenType.T_WHILE, "cooking");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
-        parseConditionList(); // TODO
+        parseConditionList();
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-        parseBlock(); // TODO
+        parseBlock();
     }
 
     // <for-statement> ::= T_FOR <identifier> <integer> T_TO <identifier> <block>
     private void parseFor() {
         expect(TokenType.T_FOR, "farming");
-        // expect(TokenType.T_IDENTIFIER, "asdjasdfadhsf")
-        // expect(TokenType.T_INT_LIT, "a start number or smth idk");
+        expect(TokenType.T_IDENTIFIER, "asdjasdfadhsf");
+        expect(TokenType.T_INT_LIT, "a start number or smth idk");
         expect(TokenType.T_TO, "to");
-        // expect(TokenType.T_IDENTIFIER, "end var?");
+        expect(TokenType.T_IDENTIFIER, "sixseventungtungsahurgods");
         parseBlock();
     }
 
@@ -237,20 +237,31 @@ public class Parser {
         }
     }
 
+    // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
     private void parseAssignment() {
-        // TODO
+        expect(TokenType.T_IDENTIFIER, "var name");
+        expect(TokenType.T_EQUAL, "homo");
+        parseExpression();
+        expect(TokenType.T_SEMICOLON, "slay");
     }
 
+    // <if-statement> ::= T_IF (<condition-list>) <block> <else-if_list> <else>
     private void parseIf() {
         // TODO
     }
 
+    // <return-statement> ::= T_RETURN <expression> T_SEMICOLON
     private void parseReturn() {
-        // TODO
+        expect(TokenType.T_RETURN, "serving");
+        parseExpression();
+        expect(TokenType.T_SEMICOLON, "slay");
     }
 
+    // <print-statement> ::= T_PRINT <expression> T_SEMICOLON
     private void parsePrint() {
-        // TODO
+        expect(TokenType.T_PRINT, "yap");
+        parseExpression();
+        expect(TokenType.T_SEMICOLON, "slay");
     }
 
     // <type> ::= T_INT | T_CONSTANT T_INT
@@ -287,7 +298,7 @@ public class Parser {
         if (match(TokenType.T_EQUAL)) {
             parseExpression(); // TODO
         }
-        expect(TokenType.T_SEMICOLON, "';'");
+        expect(TokenType.T_SEMICOLON, "slay");
     }
 
     // <expression> ::= <term>
