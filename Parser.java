@@ -316,19 +316,6 @@ public class Parser {
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
-    // <expression> ::= <term>
-    //      | (<expression> + <term>)
-    //      | (<expression> - <term>)
-    //
-    // <term> ::= <factor>
-    //      | (<term> * <factor>)
-    //      | (<term> / <factor>)
-    //      | (<term> % <factor>)
-    //
-    // <factor> ::= T_INT
-    //      | T_FLOAT
-    //      | <identifier>
-    //      | ( <expression> )
     private void parseExpression() {
         // TODO
     }
