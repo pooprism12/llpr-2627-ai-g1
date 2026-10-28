@@ -247,7 +247,22 @@ public class Parser {
 
     // <if-statement> ::= T_IF (<condition-list>) <block> <else-if_list> <else>
     private void parseIf() {
-        // TODO
+        expect(TokenType.T_IF, "tung");
+        expect(TokenType.T_OPEN_PARENTHESIS, "four");
+        parseConditionList();
+        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
+        parseBlock();
+
+        boolean hasElif = false;
+
+        // <else-if_list> ::= <else-if> <else-if_plus>
+        // <else-if_plus> ::= <else-if_list> | ε
+        // <else-if> ::= T_ELSE_IF (<condition-list>) <block>
+
+        // <else> ::= T_ELSE <block>
+        // req: every tung must end with sahur (if must end with else)
+        expect(TokenType.T_ELSE, "sahur");
+        parseBlock();
     }
 
     // <return-statement> ::= T_RETURN <expression> T_SEMICOLON
