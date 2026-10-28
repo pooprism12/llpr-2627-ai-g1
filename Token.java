@@ -6,6 +6,7 @@ public class Token {
         this.datatype = datatype;
         this.value = value;
     }
+
     public TokenType getDatatype() {
         return datatype;
     }
@@ -13,9 +14,8 @@ public class Token {
     public String getValue() {
         return value;
     }
+
+    public String toString() {
+        return datatype + " (" + value + ")";
+    }
 }
-
-
-
-
-

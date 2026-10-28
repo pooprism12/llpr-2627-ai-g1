@@ -1,72 +1,96 @@
+import java.io.IOException;
+import java.io.UncheckedIOException;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+
+
 
 public class Scanner {
     private String input;
-    private int pos;
+    private static final String path = "DFAtable.csv";
+    private static final DFATable dfaTable;
+
+
+    static {
+        try {
+            dfaTable = DFATable.csvToTable(path);
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 
     public Scanner (String input) {
         this.input = input;
-        this.pos = 0;
     }
 
+    // use the following code for reference ^^
     public List<Token> tokenize() {
         List<Token> tokens = new ArrayList<>();
-
-        while (pos < input.length()) {
-            char currentChar = input.charAt(pos);
-
-            if (Character.isWhitespace(currentChar)) {
-                pos++;
-                continue;
+        int i = 0;
+        Token token;
+        String token_string;
+        int begin_index = 0;
+        while (i < input.length()) {
+            while (i < input.length() && Character.isWhitespace(input.charAt(i))) {   // línea 35
+                i++;
             }
+            begin_index = i;
+            while (i < input.length() && !Character.isWhitespace(input.charAt(i))) {  // línea 39
+                i++;
+            }
+            token_string = input.substring(begin_index,i);
+            token = nextToken(token_string, begin_index);
 
-            Token token = nextToken();
             if (token != null) {
                 tokens.add(token);
             } else {
-                throw new RuntimeException("Unknown character: " + currentChar);
+                throw new RuntimeException("Unknown character: " + input.charAt(i)); // double check this condition
             }
+            i++;
         }
-
+        tokens.add(new Token(TokenType.T_EOF, ""));
         return tokens;
     }
 
-    // change to dfa instead of regex
-    private Token nextToken() {
-        if (pos >= input.length()) {
+    private Token nextToken(String token_string, int curr_pos) {
+        int state = dfaTable.startState();
+        int state_flag;
+        int i = 0;
+        int ascii_char;
+        int next;
+        TokenType final_token_type;
+        Token lastAcceptedType = null;
+        boolean invalid = false;
+
+        if (curr_pos >= input.length()) {
             return null;
         }
-
-        String[] tokenPatterns = {
-                "if|else|while|for",         // Keywords
-                "[a-zA-Z_][a-zA-Z0-9_]*",    // Identifiers
-                "\\d+",                      // Literals
-                "[+-/*=<>!]",                // Operators
-                "[.,;(){}]",                 // Punctuation
-        };
-
-        TokenType[] tokenTypes = {
-                TokenType.KEYWORD,
-                TokenType.IDENTIFIER,
-                TokenType.LITERAL,
-                TokenType.OPERATOR,
-                TokenType.PUNCTUATION,
-        };
-
-        for (int i = 0; i < tokenPatterns.length; i++) {
-            Pattern pattern = Pattern.compile("^" + tokenPatterns[i]);
-            Matcher matcher = pattern.matcher(input.substring(pos));
-
-            if (matcher.find()) {
-                String value = matcher.group();
-                pos += value.length();
-                return new Token(tokenTypes[i], value);
-            }
+        while (i < token_string.length()) {
+             next = dfaTable.nextState(state, token_string.charAt(i));
+             state = next;
+             if (state == -1) {
+                 invalid = true;
+                 break;
+             }
+             i++;
         }
-
-        return null;
+        if (invalid) {
+            lastAcceptedType = new Token(TokenType.T_NO_STATE, token_string);
+        }
+        else {
+            final_token_type = dfaTable.acceptToken(state);
+            lastAcceptedType = new Token(final_token_type, token_string);
+        }//depends on the hash table implementation of csv function
+        return lastAcceptedType;
     }
+
+
+
+
 }
+
+
+
+
+
