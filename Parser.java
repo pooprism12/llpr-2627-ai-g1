@@ -186,17 +186,28 @@ public class Parser {
         // expect(TokenType.T_INT_LIT, "a start number or smth idk");
         expect(TokenType.T_TO, "to");
         // expect(TokenType.T_IDENTIFIER, "end var?");
-        parseBlock(); // TODO
+        parseBlock();
     }
 
     private void parseConditionList() {
         // TODO
     }
 
+    // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
     private void parseBlock() {
-        // TODO
+        expect(TokenType.T_OPEN_BRACKET, "six");
+        while (!checkType(TokenType.T_CLOSE_BRACKET)) {
+            parseStatement();
+        }
+        expect(TokenType.T_CLOSE_BRACKET, "seven");
     }
 
+    // <statement> ::= <variable-declaration> | <assignment> | <if-statement>
+    //               | <while-statement> | <for-statement>
+    //               | <return-statement> | <print-statement>
+    private void parseStatement() {
+        // TODO
+    }
 
     // <type> ::= T_INT | T_CONSTANT T_INT
     //          T_FLOAT | T_CONSTANT T_FLOAT
