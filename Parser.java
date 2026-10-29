@@ -182,10 +182,13 @@ public class Parser {
     // <for-statement> ::= T_FOR <identifier> <integer> T_TO <identifier> <block>
     private void parseFor() {
         expect(TokenType.T_FOR, "farming");
+        expect(TokenType.T_OPEN_PARENTHESIS, "four");
         expect(TokenType.T_IDENTIFIER, "asdjasdfadhsf");
         expect(TokenType.T_INT_LIT, "a start number or smth idk");
         expect(TokenType.T_TO, "to");
         expect(TokenType.T_IDENTIFIER, "sixseventungtungsahurgods");
+        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
+        // maybe add the brackets here?
         parseBlock();
     }
 
