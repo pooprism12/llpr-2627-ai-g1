@@ -189,6 +189,7 @@ public class Parser {
         parseBlock();
     }
 
+    //
     private void parseConditionList() {
 //        parseIf();
 //        parseBlock();
@@ -253,7 +254,6 @@ public class Parser {
 
     // <if-statement> ::= T_IF (<condition-list>) <block> <else-if_list> <else>
     private void parseIf() {
-        boolean hasElif = false;
         expect(TokenType.T_IF, "tung");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         parseConditionList();
@@ -272,7 +272,7 @@ public class Parser {
         }
 
         // <else> ::= T_ELSE <block>
-        // req: every tung must end with sahur (if must end with else)
+        // req: every tung must end with sahur (if must end with else) therefore no need for a condition
         expect(TokenType.T_ELSE, "sahur");
         parseBlock();
     }
@@ -283,10 +283,6 @@ public class Parser {
         expect(TokenType.T_IDENTIFIER, "var name");
         expect(TokenType.T_SEMICOLON, "slay");
     }
-
-
-
-
 
     // <print-statement> ::= T_PRINT <expression> T_SEMICOLON
     private void parsePrint() {
@@ -321,8 +317,6 @@ public class Parser {
     //          T_BOOLEAN | T_CONSTANT T_BOOLEAN
     //          T_CHAR | T_CONSTANT T_CHAR
     //          T_VOID
-
-
     private Token parseType() {
         boolean isConstant = match(TokenType.T_CONSTANT);
 
@@ -355,12 +349,17 @@ public class Parser {
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
+    // variables inside the expression must all be either int or a float
     private void parseExpression() {
-        // TODO
+
     }
 
-    private Token parseFuncDeclare(String token) {
+    // <function-list> ::= <function> <function_plus> | ε
+    // <function-plus> ::= <function_list> | ε
+    // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
+    private void parseFuncDeclare(String token) {
 
+        parseBlock();
     }
 
 }
