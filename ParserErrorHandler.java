@@ -197,6 +197,7 @@ public class ParserErrorHandler {
      */
     public ParserException invalidStruct(String details, Token token) {
         return error(ErrorKind.INVALID_STRUCT, details, token);
+
     }
 
     /*
