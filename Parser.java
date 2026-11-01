@@ -168,6 +168,7 @@ public class Parser {
             throw new RuntimeException("No prime function found");
         } else {
             System.out.println("Parsing completed successfully.");
+            errors.showSuccess();
         }
 
     }
