@@ -1,3 +1,17 @@
+// Imports for image handling and GUI components
+import javax.imageio.ImageIO;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import java.awt.GraphicsEnvironment;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+// Imports for data structures
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -44,7 +58,7 @@ public class ParserErrorHandler {
     private final Deque<Set<String>> scopes = new ArrayDeque<Set<String>>();
 
     /*
-    @objective: Initializes the parser error handler with a global scope
+    @objective: Initializes the parser error handler with a global scope (the global one)
     @parameters: None
     @return: None
      */
@@ -213,6 +227,40 @@ public class ParserErrorHandler {
     }
 
     /*
+    @objective: Creates a ParserException for an unrecognized variable error
+    with the given identifier token.
+    @parameters:
+        identifier: The token representing the unrecognized variable (Token)
+    @return: A ParserException representing the unrecognized variable error
+     */
+    public ParserException unrecognizedVariable(Token identifier) {
+        return error(ErrorKind.UNRECOGNIZED_VARIABLE,
+                "Unrecognized variable '" + identifier.getValue() + "'", identifier);
+    }
+
+    /*
+    @objective: Creates a ParserException for a segmentation fault
+    error with the given details and token.
+    @parameters:
+        details: Additional details about the segmentation fault (String)
+        token: The token that caused the segmentation fault error (Token)
+    @return: A ParserException representing the segmentation fault error
+     */
+    public ParserException segmentationFault(String details, Token token) {
+        return error(ErrorKind.SEGMENTATION_FAULT, details, token);
+    }
+
+    /*
+    @objective: Displays a success message indicating that parsing completed successfully.
+    @parameters: None
+    @return: None
+     */
+    public void showSuccess() {
+        showImage("code_works.png", "Success",
+                "Parsing completed successfully.", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /*
     @objective: Creates a ParserException with the specified error kind, details, and token.
     @parameters:
         kind: The kind of error that occurred during parsing (ErrorKind)
@@ -226,6 +274,50 @@ public class ParserErrorHandler {
         if (token != null) {
             message += " near '" + token.getValue() + "'";
         }
+        String image = "error_message.png";
+        if (kind == ErrorKind.UNRECOGNIZED_VARIABLE) {
+            image = "unrecognized_var.png";
+        } else if (kind == ErrorKind.SEGMENTATION_FAULT) {
+            image = "segmentation_fault.png";
+        }
+        showImage(image, "Parser error", message, JOptionPane.ERROR_MESSAGE);
         return new ParserException(kind, message);
+    }
+
+    /*
+    @objective: Displays an image with a message in a dialog box.
+    @parameters:
+        filename: The name of the image file to be displayed (String)
+        title: The title of the dialog box (String)
+        message: The message to be displayed alongside the image (String)
+        messageType: The type of message (e.g., JOptionPane.INFORMATION_MESSAGE) (int)
+    @return: None
+     */
+    private void showImage(String filename, String title, String message, int messageType) {
+        Path imagePath = Paths.get("images", filename);
+        if (!Files.isRegularFile(imagePath)) {
+            throw new IllegalStateException("Image file not found: " + imagePath.toAbsolutePath());
+        }
+
+        if (GraphicsEnvironment.isHeadless()) {
+            System.out.println(message + " (image: " + imagePath + ")");
+            return;
+        }
+
+        // Load the image and display it in a dialog box
+        try {
+            BufferedImage image = ImageIO.read(imagePath.toFile());
+            if (image == null) {
+                throw new IOException("Unsupported or invalid image: " + imagePath);
+            }
+            // Scale the image to a width of 480 pixels while maintaining the aspect ratio
+            Image scaledImage = image.getScaledInstance(480, -1, Image.SCALE_SMOOTH);
+            // Create a JLabel with the message and the scaled image, and display it in a JOptionPane
+            JLabel content = new JLabel(message, new ImageIcon(scaledImage), JLabel.CENTER);
+            // Display the dialog box with the specified title and message type
+            JOptionPane.showMessageDialog(null, content, title, messageType);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not load image: " + imagePath, e);
+        }
     }
 }
