@@ -6,6 +6,7 @@ public class Parser {
     private int pos = 0;
     // Final to make it a constant
     private final List<Token> tokens;
+    private final ParserErrorHandler errors = new ParserErrorHandler();
 
     private String line;
     private Scanner scan;
@@ -86,6 +87,9 @@ public class Parser {
         if (checkType(t)) {
             return advance();
         }
+        if (t == TokenType.T_IDENTIFIER) {
+            throw errors.invalidIdentifier(current());
+        }
         throw new RuntimeException("Expected token of type " + t);
     }
 
@@ -120,7 +124,7 @@ public class Parser {
     }
 
     private void parseCode(String token) throws IOException {
-        while(checkType(TokenType.T_EOF) == false) {
+        while (checkType(TokenType.T_INCLUDE)) {
             parseImport(token, true);
         }
         // TODO: the struct has to be parsed differently
@@ -131,13 +135,18 @@ public class Parser {
         // Also whether the main has been seen yet or not
         boolean primeSeen = false;
         while(!checkType(TokenType.T_EOF)) {
+            if (checkType(TokenType.T_STRUCT)) {
+                throw errors.invalidStruct("Invalid or unsupported struct declaration", current());
+            }
             if (!isTypeStart()) {
-                throw new RuntimeException("Unexpected token: " + current().getValue() + "Expected global variable or function");
+                throw errors.invalidDeclaration(
+                        "Expected global variable or function", current());
             }
 
             parseType(); // TODO
 
             Token name = expect(TokenType.T_IDENTIFIER, "name"); // The ID
+            errors.declare(name);
             if (match(TokenType.T_SEMICOLON)) {
                 // Global variable declaration
                 parseVarDeclare(); // TODO
@@ -146,28 +155,37 @@ public class Parser {
                 parseFuncDeclare(); // TODO
                 if (name.getValue().equals("prime")) {
                     if (primeSeen) {
-                        throw new RuntimeException("Multiple prime functions found");
+                        throw errors.invalidFunction("Multiple prime functions found", name);
                     }
                     primeSeen = true;
                 }
             } else {
-                throw new RuntimeException("Unexpected token: " + current().getValue());
+                throw errors.invalidDeclaration(
+                        "Expected ';' or '(' after declaration name", current());
             }
         }
         if (!primeSeen) {
             throw new RuntimeException("No prime function found");
         } else {
             System.out.println("Parsing completed successfully.");
+            errors.showSuccess();
         }
 
     }
 
     // <import> ::= T_INCLUDE $ <identifier> $
     private void parseImport (String token, boolean isStmt) {
-        expect(TokenType.T_INCLUDE, "fanumtax");
-        expect(TokenType.T_STRING, "$");
-        expect(TokenType.T_SEMICOLON, "ID");
-        expect(TokenType.T_STRING, "$");
+        expectImport(TokenType.T_INCLUDE);
+        expectImport(TokenType.T_STRING);
+        expectImport(TokenType.T_SEMICOLON);
+        expectImport(TokenType.T_STRING);
+    }
+
+    private Token expectImport(TokenType type) {
+        if (checkType(type)) {
+            return advance();
+        }
+        throw errors.invalidImport("Expected token of type " + type, current());
     }
 
     // <while-statement> ::= T_WHILE (<condition-list>) <block>
@@ -206,10 +224,15 @@ public class Parser {
     // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
     private void parseBlock() {
         expect(TokenType.T_OPEN_BRACKET, "six");
-        while (!checkType(TokenType.T_CLOSE_BRACKET)) {
-            parseStatement();
+        errors.enterScope();
+        try {
+            while (!checkType(TokenType.T_CLOSE_BRACKET)) {
+                parseStatement();
+            }
+            expect(TokenType.T_CLOSE_BRACKET, "seven");
+        } finally {
+            errors.exitScope();
         }
-        expect(TokenType.T_CLOSE_BRACKET, "seven");
     }
 
     // <statement> ::= <variable-declaration> | <assignment> | <if-statement>
@@ -218,7 +241,8 @@ public class Parser {
     private void parseStatement() {
         if (isTypeStart()) {
             parseType();
-            expect(TokenType.T_IDENTIFIER, "var name");
+            Token name = expect(TokenType.T_IDENTIFIER, "var name");
+            errors.declare(name);
             parseVarDeclare();
             return;
         }
@@ -243,7 +267,7 @@ public class Parser {
                 parsePrint();
                 break;
             default:
-                throw new RuntimeException("Expected a statement but got '" + current().getValue() + "'");
+                throw errors.invalidDeclaration("Expected a statement", current());
         }
     }
 
@@ -322,22 +346,9 @@ public class Parser {
     //          T_VOID
     private Token parseType() {
         boolean isConstant = match(TokenType.T_CONSTANT);
-
-        switch(current().getDatatype()) {
-            case T_INT:
-            case T_FLOAT:
-            case T_BOOLEAN:
-            case T_CHAR:
-                return advance();
-            case T_VOID:
-                // checks if "const void" ts not allowed
-                if (isConstant) {
-                    throw new RuntimeException("Unexpected token: " + current().getValue() + "void cannot be locked");
-                }
-                return advance();
-            default:
-                throw new RuntimeException("Expected a type but got '" + current().getValue() + "'");
-        }
+        Token type = current();
+        errors.validateType(type, !isConstant);
+        return advance();
     }
 
     // <variable-declaration> ::= <type> <identifier> T_SEMICOLON
