@@ -119,8 +119,8 @@ public class Parser {
 
         System.out.println("Welcome to Programming Languages...");
 
-        token = getToken();
-        parseCode(token);
+        // token = getToken();
+        // parseCode(token);
     }
 
     private void parseCode(String token) throws IOException {
@@ -152,7 +152,7 @@ public class Parser {
                 parseVarDeclare(); // TODO
             } else if (match(TokenType.T_OPEN_PARENTHESIS)) {
                 // Function declaration
-                parseFuncDeclare(); // TODO
+                parseFuncDeclare();
                 if (name.getValue().equals("prime")) {
                     if (primeSeen) {
                         throw errors.invalidFunction("Multiple prime functions found", name);
@@ -417,7 +417,7 @@ public class Parser {
     // <function-list> ::= <function> <function_plus> | ε
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
-    private void parseFuncDeclare(String token) {
+    private void parseFuncDeclare() {
         parseType();
         expect(TokenType.T_IDENTIFIER, " a function name"); // placeholder, change when identifier case is discussed
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
