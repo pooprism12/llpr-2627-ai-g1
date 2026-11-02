@@ -201,13 +201,12 @@ public class Parser {
     private void parseFor() {
         expect(TokenType.T_FOR, "farming");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
-        expect(TokenType.T_IDENTIFIER, "asdjasdfadhsf");
-        expect(TokenType.T_INT_LIT, "a start number or smth idk");
-        expect(TokenType.T_TO, "to");
-        expect(TokenType.T_IDENTIFIER, "sixseventungtungsahurgods");
+        parseAssignment();
+        parseConditionList();
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-        // maybe add the brackets here?
+        expect(TokenType.T_OPEN_BRACKET, "six");
         parseBlock();
+        expect(TokenType.T_CLOSED_PARENTHESIS, "seven");
     }
 
     //
