@@ -204,9 +204,7 @@ public class Parser {
         parseAssignment();
         parseConditionList();
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-        expect(TokenType.T_OPEN_BRACKET, "six");
         parseBlock();
-        expect(TokenType.T_CLOSED_PARENTHESIS, "seven");
     }
 
     //
@@ -373,6 +371,10 @@ public class Parser {
     private void parseFuncDeclare(String token) {
 
         parseBlock();
+    }
+
+    private Token parseStruct() {
+
     }
 
 }
