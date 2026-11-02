@@ -304,7 +304,7 @@ public class Parser {
     // <return-statement> ::= T_RETURN <expression> T_SEMICOLON
     private void parseReturn() {
         expect(TokenType.T_RETURN, "serving");
-        expect(TokenType.T_IDENTIFIER, "var name");
+        parseExpression();
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
@@ -369,11 +369,19 @@ public class Parser {
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
     private void parseFuncDeclare(String token) {
-
+        parseType();
+        expect(TokenType.T_IDENTIFIER, " a function name"); // placeholder, change when identifier case is discussed
+        expect(TokenType.T_OPEN_PARENTHESIS, "four");
+        parseParameters();
+        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
         parseBlock();
     }
 
     private Token parseStruct() {
+
+    }
+
+    private Token parseParameters() {
 
     }
 
