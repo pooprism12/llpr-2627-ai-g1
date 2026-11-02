@@ -270,7 +270,7 @@ public class Parser {
 
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
     private void parseAssignment() {
-        expect(TokenType.T_IDENTIFIER, "var name");
+        expect(TokenType.T_IDENTIFIER, "var name"); // placeholder
         expect(TokenType.T_EQUAL, "homo");
         parseExpression();
         expect(TokenType.T_SEMICOLON, "slay");
@@ -355,14 +355,63 @@ public class Parser {
     private void parseVarDeclare() {
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
-            parseExpression(); // TODO
+            parseExpression();
         }
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
-    // variables inside the expression must all be either int or a float
+    // <expression> ::= <term> <expression_list>
+    // <expression_list> ::= T_PLUS <term> <expression_list>
+    //                      | T_MINUS <term> <expression_list>
+    //                      | ε
     private void parseExpression() {
+        parseTerm();
 
+        while (checkType(TokenType.T_PLUS) || checkType(TokenType.T_MINUS) ) {
+            advance();
+            parseTerm();
+        }
+    }
+
+    // <term> ::= <factor> <term_list>
+    // <term_list> ::= T_STAR <factor> <term_list>
+    //              | T_SLASH <factor> <term_list>
+    //              | T_PERCENT <factor> <term_list>
+    //              | ε
+    private void parseTerm() {
+        parseFactor();
+
+        while (checkType(TokenType.T_STAR) || checkType(TokenType.T_SLASH) || checkType(TokenType.T_PERCENT) ) {
+            advance();
+            parseTerm();
+        }
+    }
+
+    // <factor> ::= T_INT_LIT
+    //              T_FLOAT_LIT
+    //              <identifier>
+    //              T_OPEN_PARENTHESIS <expression> T_CLOSED_PARENTHESIS
+    private void parseFactor() {
+
+        if (match(TokenType.T_INT_LIT)) {
+            return;
+        }
+
+        if (match(TokenType.T_FLOAT_LIT)) {
+            return;
+        }
+
+        if (match(TokenType.T_IDENTIFIER)) {
+            return;
+        }
+
+        if (match(TokenType.T_OPEN_PARENTHESIS)) {
+            parseExpression();
+            expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
+            return;
+        }
+
+        throw new RuntimeException("Expected a number, variable, or an expression enclosed in parentheses, but got '" + current().getValue() + "'" );
     }
 
     // <function-list> ::= <function> <function_plus> | ε
