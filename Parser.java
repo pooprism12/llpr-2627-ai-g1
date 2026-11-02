@@ -377,7 +377,23 @@ public class Parser {
         parseBlock();
     }
 
-    private Token parseStruct() {
+    // <struct_list> ::= <struct> <struct_list> | ε
+    // <struct> ::= T_STRUCT <identifier> T_OPEN_BRACKET <field_list> T_CLOSE_BRACKET
+    // <field_list> ::= <field> <field_list> | ε
+    // <field> ::= <type> <identifier> T_SEMICOLON
+    private void parseStruct() {
+        expect(TokenType.T_STRUCT, "LARP");
+        expect(TokenType.T_IDENTIFIER, "struct name"); // placeholder
+        expect(TokenType.T_OPEN_BRACKET, "six");
+
+        // keep reading field list while next token starts a type
+        while (isTypeStart()) {
+            parseType();
+            expect(TokenType.T_IDENTIFIER, "field name"); // placeholder
+            expect(TokenType.T_SEMICOLON, "slay");
+        }
+
+        expect(TokenType.T_CLOSE_BRACKET, "seven");
 
     }
 
