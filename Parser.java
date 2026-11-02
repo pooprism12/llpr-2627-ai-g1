@@ -381,7 +381,19 @@ public class Parser {
 
     }
 
-    private Token parseParameters() {
+    // <parameters> ::= <parameter> <more_parameters> | ε
+    // <more_parameters> ::= T_COMMA <parameter> <more_parameters> | ε
+    // <parameter> ::= <type> <identifier>
+    private void parseParameters() {
+        if (!isTypeStart()) {
+            return;
+        }
+        parseType();
+        expect(TokenType.T_IDENTIFIER, "a function name"); // placeholder
+        while (match(TokenType.T_COMMA)) {
+            parseType();
+            expect(TokenType.T_IDENTIFIER, "a parameter name"); // placeholder
+        }
 
     }
 
