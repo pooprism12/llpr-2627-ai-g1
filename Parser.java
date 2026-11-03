@@ -274,7 +274,7 @@ public class Parser {
     private void parseStatement() {
         if (isTypeStart()) {
             parseType();
-            Token name = expect(TokenType.T_IDENTIFIER, "var name");
+            Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
             errors.declare(name);
             parseVarDeclare();
             return;
@@ -306,7 +306,7 @@ public class Parser {
 
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
     private void parseAssignment() {
-        expect(TokenType.T_IDENTIFIER, "var name"); // placeholder
+        expect(TokenType.T_IDENTIFIER, "a variable name"); // placeholder
         expect(TokenType.T_EQUAL, "homo");
         parseExpression();
         expect(TokenType.T_SEMICOLON, "slay");
@@ -367,7 +367,7 @@ public class Parser {
         }
         expect(TokenType.T_QUOTATION, "$");
         expect(TokenType.T_COMMA, ",");
-        expect(TokenType.T_IDENTIFIER, "ID");
+        expect(TokenType.T_IDENTIFIER, "ID"); // ...
         expect(TokenType.T_CLOSED_PARENTHESIS, ")");
         expect(TokenType.T_SEMICOLON, "slay");
     }
@@ -455,7 +455,7 @@ public class Parser {
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
     private void parseFuncDeclare() {
         parseType();
-        expect(TokenType.T_IDENTIFIER, " a function name"); // placeholder, change when identifier case is discussed
+        expect(TokenType.T_IDENTIFIER, " a function name");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         parseParameters();
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
@@ -468,13 +468,13 @@ public class Parser {
     // <field> ::= <type> <identifier> T_SEMICOLON
     private void parseStruct() {
         expect(TokenType.T_STRUCT, "LARP");
-        expect(TokenType.T_IDENTIFIER, "struct name"); // placeholder
+        expect(TokenType.T_IDENTIFIER, "a struct name");
         expect(TokenType.T_OPEN_BRACKET, "six");
 
         // keep reading field list while next token starts a type
         while (isTypeStart()) {
             parseType();
-            expect(TokenType.T_IDENTIFIER, "field name"); // placeholder
+            expect(TokenType.T_IDENTIFIER, "a field name");
             expect(TokenType.T_SEMICOLON, "slay");
         }
 
@@ -490,10 +490,10 @@ public class Parser {
             return;
         }
         parseType();
-        expect(TokenType.T_IDENTIFIER, "a function name"); // placeholder
+        expect(TokenType.T_IDENTIFIER, "a function name");
         while (match(TokenType.T_COMMA)) {
             parseType();
-            expect(TokenType.T_IDENTIFIER, "a parameter name"); // placeholder
+            expect(TokenType.T_IDENTIFIER, "a parameter name");
         }
 
     }
