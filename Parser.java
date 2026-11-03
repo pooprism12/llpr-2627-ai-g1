@@ -207,15 +207,51 @@ public class Parser {
         parseBlock();
     }
 
-    //
+
+    // <condition-list> ::= <condition-and><condition-or>
+    // <condition-or> ::= T_OR <condition-and><condition-or> | epsilon
+    // <condition-and> ::= <condition-not><condition-and-tail>
+    // <condition-and-tail> ::= T_AND<condition-not><condition-and-tail> | epsilon
+    // <condition-not> ::= T_NOT<condition-not> | <condition>
+    // <condition> ::= <expression><comparison-operator><expression>
+    // <comparison-operator> ::= T_EQUAL_EQUAL | T_GREATER | T_GREAT_EQUAL
     private void parseConditionList() {
-//        parseIf();
-//        parseBlock();
-//        expect(TokenType.T_ELIF, "tungtung");
-//        parseConditionList();
-//        parseBlock();
-//        expect(TokenType.T_ELSE, "sahur");
-//        parseBlock();
+        // Begin with the <condition-and> and repeat
+        // if it finds more T_ORs
+        do {
+            parseConditionAnd();
+        } while (match(TokenType.T_OR));
+    }
+
+    private void parseConditionAnd() {
+        // Do the <condition-and> and repeat
+        // if it keeps finding T_ANDs
+        do {
+            parseConditionNot();
+        } while (match(TokenType.T_AND));
+    }
+
+    private void parseConditionNot() {
+        // Do the <condition-not> and repeat
+        // if it keeps finding T_NOTs
+        if (match(TokenType.T_NOT)) {
+            parseConditionNot();
+            return;
+        }
+        // In the case of no T_NOT, just parse the <condition>
+        parseCondition();
+    }
+
+    private void parseCondition() {
+        // Parse the <expression> and then check for a comparison operators available
+        // We don't have < or <= so just > or >=
+        parseExpression();
+        if (!match(TokenType.T_EQUAL_EQUAL)
+                && !match(TokenType.T_GREATER)
+                && !match(TokenType.T_GREAT_EQUAL)) {
+            throw errors.invalidDeclaration("Expected a comparison operator", current());
+        }
+        parseExpression();
     }
 
     // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
