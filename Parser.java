@@ -17,7 +17,7 @@ public class Parser {
         this.tokens = tokens;
 
         line = "";
-        scan = new Scanner(System.in);
+        scan = new Scanner(System.in.toString());
         vars = new int[256];
         vars_id = new String[256];
 
@@ -120,7 +120,7 @@ public class Parser {
         System.out.println("Welcome to Programming Languages...");
 
         // token = getToken();
-        // parseCode(token);
+        parseCode(null);
     }
 
     private void parseCode(String token) throws IOException {
