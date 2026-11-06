@@ -6,6 +6,7 @@ public class Parser {
     private int pos = 0;
     // Final to make it a constant
     private final List<Token> tokens;
+    private final List<Includes> includes = new ArrayList<>();
     private final ParserErrorHandler errors = new ParserErrorHandler();
 
     private String line;
@@ -115,17 +116,13 @@ public class Parser {
      * @throws IOException if an I/O error occurs
      */
     public void run() throws IOException {
-        String token;
-
         System.out.println("Welcome to Programming Languages...");
-
-        // token = getToken();
-        // parseCode(token);
+        parseCode();
     }
 
-    private void parseCode(String token) throws IOException {
+    private void parseCode() {
         while (checkType(TokenType.T_INCLUDE)) {
-            parseImport(token, true);
+            parseImport();
         }
         // TODO: the struct has to be parsed differently
 
@@ -173,12 +170,22 @@ public class Parser {
 
     }
 
-    // <import> ::= T_INCLUDE $ <identifier> $
-    private void parseImport (String token, boolean isStmt) {
+    // <import> ::= T_INCLUDE T_QUOTATION <identifier> T_QUOTATION
+    private void parseImport() {
+        // Except the format of an include, treated as an identifier
         expectImport(TokenType.T_INCLUDE);
-        expectImport(TokenType.T_STRING);
-        expectImport(TokenType.T_SEMICOLON);
-        expectImport(TokenType.T_STRING);
+        expectImport(TokenType.T_QUOTATION);
+        Token name = expectImport(TokenType.T_IDENTIFIER);
+        // Check whether the "include" is recognized or not,
+        // // if it is not recognized then throw an error
+        Includes include = Includes.fromName(name.getValue());
+        if (include == Includes.T_UNKNOWN) {
+            throw errors.invalidImport("Unknown include '" + name.getValue() + "'", name);
+        }
+        // End the quotation, and if it is an existing,
+        //
+        expectImport(TokenType.T_QUOTATION);
+        includes.add(include);
     }
 
     private Token expectImport(TokenType type) {
