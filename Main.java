@@ -2,13 +2,13 @@ import java.util.List;
 import java.io.IOException;
 
 public class Main {
-    public static void main(String[] args) throws IOException {
-
-        // String excerpt = "fanumtax $ stdio $ aura prime four twenty six serving 0 slay seven";
-        String excerpt = "fanumtax $ stdio $ " +
-                "aura prime four twenty six " +
-                "yap ( $ Hello $ ) slay" +
-                "serving 0 slay " +
+    public static void main(String[] args) {
+        String excerpt = "fanumtax $ stdio.h $ slay" +
+                "aura prime four twenty six\n" +
+                "    aura blewxji homo 2 slay\n" +
+                "    aura n giving 32 slay\n" +
+                "    aura r slay\n" +
+                "\n" +
                 "seven";
 
         List<Token> tokens = new Scanner(excerpt).tokenize();
