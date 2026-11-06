@@ -3,13 +3,8 @@ import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        String excerpt = "fanumtax $stdio.h$ " +
-                "    aura prime four twenty six\n" +
-                "    aura blewxji homo 2 slay\n" +
-                "    aura n giving 32 slay\n" +
-                "    aura r slay\n" +
-                "\n" +
-                "seven";
+        String excerpt = "fanumtax $ stdio $ aura prime four twenty six serving 0 slay seven";
+
         List<Token> tokens = new Scanner(excerpt).tokenize();
         for (Token t : tokens) {
             System.out.println(t);

@@ -124,6 +124,12 @@ public class Parser {
     }
 
     private void parseCode(String token) throws IOException {
+
+
+        if (!checkType(TokenType.T_INCLUDE)) {
+            throw errors.invalidImport("Program must fanumtax atleast one library.\n", current());
+        }
+
         while (checkType(TokenType.T_INCLUDE)) {
             parseImport(token, true);
         }
@@ -134,6 +140,7 @@ public class Parser {
         // If it is a semicolon, then it is a global variable, if it is an open parenthesis, then it is a function
         // Also whether the main has been seen yet or not
         boolean primeSeen = false;
+
         while(!checkType(TokenType.T_EOF)) {
             if (checkType(TokenType.T_STRUCT)) {
                 throw errors.invalidStruct("Invalid or unsupported struct declaration", current());
@@ -143,31 +150,32 @@ public class Parser {
                         "Expected global variable or function", current());
             }
 
-            parseType(); // TODO
+            parseType();
 
-            Token name = expect(TokenType.T_IDENTIFIER, "name"); // The ID
-            errors.declare(name);
-            if (match(TokenType.T_SEMICOLON)) {
-                // Global variable declaration
-                parseVarDeclare(); // TODO
-            } else if (match(TokenType.T_OPEN_PARENTHESIS)) {
-                // Function declaration
+            Token name;
+            if (checkType(TokenType.T_MAIN)) {
+                name = advance();
+            } else {
+                name = expect(TokenType.T_IDENTIFIER, "name");
+                errors.declare(name);
+            }
+
+            if (checkType(TokenType.T_OPEN_PARENTHESIS) ) {
                 parseFuncDeclare();
-                if (name.getValue().equals("prime")) {
+                if (name.getDatatype() == TokenType.T_MAIN) {
                     if (primeSeen) {
                         throw errors.invalidFunction("Multiple prime functions found", name);
                     }
                     primeSeen = true;
                 }
             } else {
-                throw errors.invalidDeclaration(
-                        "Expected ';' or '(' after declaration name", current());
+                parseVarDeclare();
             }
         }
         if (!primeSeen) {
             throw new RuntimeException("No prime function found");
         } else {
-            System.out.println("Parsing completed successfully.");
+            System.out.println("Parsing completed successfuly. HELLOHELLOHELLO");
             errors.showSuccess();
         }
 
@@ -176,9 +184,9 @@ public class Parser {
     // <import> ::= T_INCLUDE $ <identifier> $
     private void parseImport (String token, boolean isStmt) {
         expectImport(TokenType.T_INCLUDE);
-        expectImport(TokenType.T_STRING);
-        expectImport(TokenType.T_SEMICOLON);
-        expectImport(TokenType.T_STRING);
+        expectImport(TokenType.T_QUOTATION);
+        expectImport(TokenType.T_IDENTIFIER);
+        expectImport(TokenType.T_QUOTATION);
     }
 
     private Token expectImport(TokenType type) {
@@ -454,8 +462,6 @@ public class Parser {
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
     private void parseFuncDeclare() {
-        parseType();
-        expect(TokenType.T_IDENTIFIER, " a function name");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         parseParameters();
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
