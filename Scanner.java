@@ -76,6 +76,10 @@ public class Scanner {
              i++;
         }
         if (invalid) {
+            if (token_string.matches("[A-Za-z_][A-Za-z0-9_]*\\.[hH]")
+                    && Includes.fromName(token_string) != Includes.T_UNKNOWN) {
+                return new Token(TokenType.T_IDENTIFIER, token_string);
+            }
             lastAcceptedType = new Token(TokenType.T_NO_STATE, token_string);
         }
         else {
@@ -89,8 +93,6 @@ public class Scanner {
 
 
 }
-
-
 
 
 

@@ -15,11 +15,14 @@ public enum Includes {
     @return: Whether it is recognized or not
      */
     public static Includes fromName(String name) {
+        String normalizedName = name.toUpperCase(Locale.ROOT);
+        if (normalizedName.endsWith(".H")) {
+            // Remove the ".H" so that it matched the tokens we wrote in the enum
+            normalizedName = normalizedName.substring(0, normalizedName.length() - 2);
+        }
+        // Check if the normalized name matches any of the enum values
         try {
-            // Locale.ROOT is for case-insensitive comparison
-            // gets the value of the enum based on the name of the "include",
-            // in case it is not recognized then returns an error
-            return valueOf("T_" + name.toUpperCase(Locale.ROOT));
+            return valueOf("T_" + normalizedName);
         } catch (IllegalArgumentException e) {
             return T_UNKNOWN;
         }
