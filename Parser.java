@@ -18,7 +18,7 @@ public class Parser {
         this.tokens = tokens;
 
         line = "";
-        scan = new Scanner(System.in);
+        scan = new Scanner(System.in.toString());
         vars = new int[256];
         vars_id = new String[256];
 

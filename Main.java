@@ -2,7 +2,8 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        String excerpt = "aura prime four twenty six\n" +
+        String excerpt = "fanumtax $ stdio.h $ slay" +
+                "aura prime four twenty six\n" +
                 "    aura blewxji homo 2 slay\n" +
                 "    aura n giving 32 slay\n" +
                 "    aura r slay\n" +
