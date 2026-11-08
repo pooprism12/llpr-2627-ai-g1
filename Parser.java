@@ -370,7 +370,11 @@ public class Parser {
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
     private void parseAssignment() {
         Token name = expect(TokenType.T_IDENTIFIER, "a variable name"); // placeholder
-        lookupVariable(name);
+        Symbol variable = lookupVariable(name);
+        // A locked variable keeps the value it was declared with
+        if (variable.isConstant()) {
+            throw errors.invalidConstant("Cannot assign a value to the constant '" + name.getValue() + "'", name);
+        }
         expect(TokenType.T_EQUAL, "homo");
         parseExpression();
         expect(TokenType.T_SEMICOLON, "slay");
