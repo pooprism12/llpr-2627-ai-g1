@@ -51,4 +51,39 @@ public class SymbolTable {
     public boolean isGlobalScope() {
         return scopes.size() == 1;
     }
+
+    /*
+    @objective: Declares a new identifier in the current scope.
+    It only checks the current scope, so a block can declare a variable
+    with the same name as one of an outer block (shadowing).
+    @parameters:
+        symbol: The symbol to be declared (Symbol)
+    @return: True if it was declared, false if the name already existed in the current scope (boolean)
+     */
+    public boolean declare(Symbol symbol) {
+        Map<String, Symbol> current = scopes.peek();
+        if (current.containsKey(symbol.getName())) {
+            return false;
+        }
+        current.put(symbol.getName(), symbol);
+        return true;
+    }
+
+    /*
+    @objective: Looks for an identifier starting from the innermost scope
+    and going out until the global scope
+    @parameters:
+        name: Name of the identifier (String)
+    @return: The symbol if it is declared in any open scope, null otherwise (Symbol)
+     */
+    public Symbol lookup(String name) {
+        // The iterator of the stack goes from the top (innermost scope) to the bottom (global)
+        for (Map<String, Symbol> scope : scopes) {
+            Symbol symbol = scope.get(name);
+            if (symbol != null) {
+                return symbol;
+            }
+        }
+        return null;
+    }
 }
