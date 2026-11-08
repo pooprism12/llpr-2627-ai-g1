@@ -226,6 +226,18 @@ public class ParserErrorHandler {
     }
 
     /*
+    @objective: Creates a ParserException for a duplicate declaration error
+    with the given identifier token.
+    @parameters:
+        identifier: The token representing the identifier declared twice (Token)
+    @return: A ParserException representing the duplicate declaration error
+     */
+    public ParserException duplicateDeclaration(Token identifier) {
+        return error(ErrorKind.DUPLICATE_DECLARATION,
+                "Duplicate declaration of '" + identifier.getValue() + "'", identifier);
+    }
+
+    /*
     @objective: Creates a ParserException for an unrecognized variable error
     with the given identifier token.
     @parameters:
