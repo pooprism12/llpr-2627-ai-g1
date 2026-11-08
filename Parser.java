@@ -288,17 +288,28 @@ public class Parser {
     }
 
     // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
+    // Every block opens its own scope in the symbol table
     private void parseBlock() {
-        expect(TokenType.T_OPEN_BRACKET, "six");
         symbols.enterScope();
         try {
-            while (!checkType(TokenType.T_CLOSE_BRACKET)) {
-                parseStatement();
-            }
-            expect(TokenType.T_CLOSE_BRACKET, "seven");
+            parseBlockBody();
         } finally {
             symbols.exitScope();
         }
+    }
+
+    /*
+    @objective: Parses the statements between six and seven, without opening a new scope.
+    It is used by parseBlock and by the functions, whose body shares the scope of the parameters.
+    @parameters: None
+    @return: None
+     */
+    private void parseBlockBody() {
+        expect(TokenType.T_OPEN_BRACKET, "six");
+        while (!checkType(TokenType.T_CLOSE_BRACKET)) {
+            parseStatement();
+        }
+        expect(TokenType.T_CLOSE_BRACKET, "seven");
     }
 
     // <statement> ::= <variable-declaration> | <assignment> | <if-statement>
