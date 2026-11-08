@@ -131,6 +131,24 @@ public class Parser {
     }
 
     /*
+    @objective: Looks for a variable or parameter in the symbol table when it is used.
+    If it is not declared in any open scope, or it is a function, it throws an error.
+    @parameters:
+        name: Token with the name of the identifier being used (Token)
+    @return: The symbol of the variable or parameter (Symbol)
+     */
+    private Symbol lookupVariable(Token name) {
+        Symbol symbol = symbols.lookup(name.getValue());
+        if (symbol == null) {
+            throw errors.unrecognizedVariable(name);
+        }
+        if (symbol.getKind() == SymbolKind.FUNCTION) {
+            throw errors.invalidFunction("'" + name.getValue() + "' is a function, not a variable", name);
+        }
+        return symbol;
+    }
+
+    /*
      * Runs the parser
      * @throws IOException if an I/O error occurs
      */
@@ -351,7 +369,8 @@ public class Parser {
 
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
     private void parseAssignment() {
-        expect(TokenType.T_IDENTIFIER, "a variable name"); // placeholder
+        Token name = expect(TokenType.T_IDENTIFIER, "a variable name"); // placeholder
+        lookupVariable(name);
         expect(TokenType.T_EQUAL, "homo");
         parseExpression();
         expect(TokenType.T_SEMICOLON, "slay");
