@@ -624,6 +624,10 @@ public class Parser {
             parseParameters();
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
             parseBlockBody();
+            // Requirement: "if it's giving, it has to serve" -> a function that is not backrooms must return a value
+            if (currentFunctionType != TokenType.T_VOID && !servingSeen) {
+                throw errors.invalidFunction("The function '" + name.getValue() + "' must serve a value", name);
+            }
         } finally {
             symbols.exitScope();
             currentFunctionType = null;
