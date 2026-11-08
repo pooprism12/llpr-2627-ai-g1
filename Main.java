@@ -8,7 +8,7 @@ public class Main {
                 "    aura blewxji homo 2 slay\n" +
                 "    aura n homo 32 slay\n" +
                 "    aura r slay\n" +
-                "\n" +
+                "    serving 0 slay\n" +
                 "seven";
 
         List<Token> tokens = new Scanner(excerpt).tokenize();
