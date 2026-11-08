@@ -202,7 +202,7 @@ public class Parser {
                 }
             } else {
                 declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
-                parseVarDeclare();
+                parseVarDeclare(name, isConstant);
             }
         }
         if (!primeSeen) {
@@ -339,7 +339,7 @@ public class Parser {
             Token type = parseType();
             Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
             declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
-            parseVarDeclare();
+            parseVarDeclare(name, isConstant);
             return;
         }
 
@@ -456,10 +456,13 @@ public class Parser {
     //      | <type> <identifier> T_EQUAL <expression> T_SEMICOLON
     //
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
-    private void parseVarDeclare() {
+    private void parseVarDeclare(Token name, boolean isConstant) {
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
             parseExpression();
+        } else if (isConstant) {
+            // A locked variable cannot be assigned later, so it must get its value here
+            throw errors.invalidConstant("The constant '" + name.getValue() + "' must be initialized", name);
         }
         expect(TokenType.T_SEMICOLON, "slay");
     }
