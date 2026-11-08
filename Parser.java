@@ -333,13 +333,35 @@ public class Parser {
     private void parseCondition() {
         // Parse the <expression> and then check for a comparison operators available
         // We don't have < or <= so just > or >=
-        parseExpression();
+        TokenType left = parseExpression();
+        Token operator = current();
         if (!match(TokenType.T_EQUAL_EQUAL)
                 && !match(TokenType.T_GREATER)
                 && !match(TokenType.T_GREAT_EQUAL)) {
             throw errors.invalidDeclaration("Expected a comparison operator", current());
         }
-        parseExpression();
+        TokenType right = parseExpression();
+        checkComparison(left, right, operator);
+    }
+
+    /*
+        @objective: Checks the types of a comparison. Both sides must have the same type
+        (no implicit conversions) and lowdiff / highdiff can only compare numbers.
+        @parameters:
+            left: Type of the left side (TokenType)
+            right: Type of the right side (TokenType)
+            operator: Token of the comparison operator, used for the error messages (Token)
+        @return: None
+         */
+    private void checkComparison(TokenType left, TokenType right, Token operator) {
+        if (right != left) {
+            throw errors.typeMismatch(left, right, operator);
+        }
+        boolean isOrder = operator.getDatatype() == TokenType.T_GREATER
+                || operator.getDatatype() == TokenType.T_GREAT_EQUAL;
+        if (isOrder && left != TokenType.T_INT && left != TokenType.T_FLOAT) {
+            throw errors.invalidDeclaration("lowdiff and highdiff can only compare numbers", operator);
+        }
     }
 
     // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
