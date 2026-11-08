@@ -502,6 +502,7 @@ public class Parser {
         }
 
         if (match(TokenType.T_IDENTIFIER)) {
+            lookupVariable(advance());
             return;
         }
 
