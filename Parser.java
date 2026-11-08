@@ -500,9 +500,16 @@ public class Parser {
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
     private void parseFuncDeclare() {
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
-        parseParameters();
-        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-        parseBlock();
+        // The parameters and the body of the function share the same scope,
+        // so a local variable cannot have the same name as a parameter
+        symbols.enterScope();
+        try {
+            parseParameters();
+            expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
+            parseBlockBody();
+        } finally {
+            symbols.exitScope();
+        }
     }
 
     // <struct_list> ::= <struct> <struct_list> | ε
@@ -532,13 +539,22 @@ public class Parser {
         if (!isTypeStart()) {
             return;
         }
-        parseType();
-        expect(TokenType.T_IDENTIFIER, "a function name");
+        parseParameter();
         while (match(TokenType.T_COMMA)) {
-            parseType();
-            expect(TokenType.T_IDENTIFIER, "a parameter name");
+            parseParameter();
         }
+    }
 
+    /*
+    @objective: Parses one parameter (<type> <identifier>) and declares it in the scope of the function
+    @parameters: None
+    @return: None
+     */
+    private void parseParameter() {
+        boolean isConstant = checkType(TokenType.T_CONSTANT);
+        Token type = parseType();
+        Token name = expect(TokenType.T_IDENTIFIER, "a parameter name");
+        declareSymbol(name, type, SymbolKind.PARAMETER, isConstant);
     }
 
 }
