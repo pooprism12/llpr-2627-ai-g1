@@ -11,12 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-// Imports for data structures
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashSet;
-import java.util.Set;
-
 /*
 Enumeration on the type of errors that can occur during parsing
  */
@@ -46,68 +40,6 @@ public class ParserErrorHandler {
          */
         public ErrorKind getErrorKind() {
             return errorKind;
-        }
-    }
-
-    /*
-    @objective: Handles errors that occur during parsing, such as invalid types, identifiers, and declarations.
-    It acts as a stack, LIFO.
-    @parameters: None
-    @return: None
-     */
-    private final Deque<Set<String>> scopes = new ArrayDeque<Set<String>>();
-
-    /*
-    @objective: Initializes the parser error handler with a global scope (the global one)
-    @parameters: None
-    @return: None
-     */
-    public ParserErrorHandler() {
-        scopes.push(new HashSet<>());
-    }
-
-    /*
-    @objective: Enters a new scope for variable declarations -> pushes into the stack
-    This method is called when entering a new block of code (e.g., a function or a loop).
-    @parameters: None
-    @return: None
-     */
-    public void enterScope() {
-        scopes.push(new HashSet<>());
-    }
-
-    /*
-    @objective: Exits the current scope for variable declarations -> pops from the stack
-    This method is called when exiting a block of code (e.g., a function or a loop).
-    @parameters: None
-    @return: None
-     */
-    public void exitScope() {
-        // If the only scope left is global, it cannot pop it
-        if (scopes.size() == 1) {
-            throw new IllegalStateException("Cannot exit the global parser scope");
-        }
-        scopes.pop();
-    }
-
-    /*
-    @objective: Declares a new identifier in the current scope.
-    If the identifier is already declared in the current scope,
-    it throws a ParserException for duplicate declaration.
-    @parameters:
-        identifier: The token representing the identifier to be declared (Token)
-    @return: None
-     */
-    public void declare(Token identifier) {
-        if (identifier == null) {
-            throw invalidIdentifier(null);
-        }
-        validateIdentifier(identifier);
-        String name = identifier.getValue();
-        // If peeking at the scope it cannot add the name, it's a duplication
-        if (!scopes.peek().add(name)) {
-            throw error(ErrorKind.DUPLICATE_DECLARATION,
-                    "Duplicate declaration of '" + name + "'", identifier);
         }
     }
 
