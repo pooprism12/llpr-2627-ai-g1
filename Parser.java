@@ -469,10 +469,24 @@ public class Parser {
         parseBlock();
     }
 
-    // <return-statement> ::= T_RETURN <expression> T_SEMICOLON
+    // In a backrooms function it can also be "serving slay" (without a value)
     private void parseReturn() {
-        expect(TokenType.T_RETURN, "serving");
-        parseExpression();
+        Token serving = expect(TokenType.T_RETURN, "serving");
+        if (checkType(TokenType.T_SEMICOLON)) {
+            // serving without a value: only allowed in backrooms functions
+            if (currentFunctionType != TokenType.T_VOID) {
+                throw errors.typeMismatch(currentFunctionType, TokenType.T_VOID, serving);
+            }
+        } else {
+            TokenType valueType = parseExpression();
+            if (currentFunctionType == TokenType.T_VOID) {
+                throw errors.invalidFunction("A backrooms function cannot serve a value", serving);
+            }
+            if (valueType != currentFunctionType) {
+                throw errors.typeMismatch(currentFunctionType, valueType, serving);
+            }
+        }
+        servingSeen = true;
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
