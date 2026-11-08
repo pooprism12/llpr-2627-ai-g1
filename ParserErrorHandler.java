@@ -182,6 +182,43 @@ public class ParserErrorHandler {
     }
 
     /*
+    @objective: Creates a ParserException for a type mismatch: the type found
+    is not the one that was expected (there are no implicit conversions)
+    @parameters:
+        expected: The type that was expected (TokenType)
+        found: The type that was found (TokenType)
+        token: The token where the mismatch was found (Token)
+    @return: A ParserException representing the invalid type error
+     */
+    public ParserException typeMismatch(TokenType expected, TokenType found, Token token) {
+        return error(ErrorKind.INVALID_TYPE,
+                "Type mismatch: expected " + typeName(expected) + " but found " + typeName(found), token);
+    }
+
+    /*
+    @objective: Translates a type token into the keyword of our language, so that the errors are readable
+    @parameters:
+        type: The type to translate (TokenType)
+    @return: The keyword of the type, e.g. "aura" for T_INT (String)
+     */
+    private String typeName(TokenType type) {
+        switch (type) {
+            case T_INT:
+                return "aura";
+            case T_FLOAT:
+                return "decimalaura";
+            case T_BOOLEAN:
+                return "fr?";
+            case T_CHAR:
+                return "yeet";
+            case T_VOID:
+                return "backrooms";
+            default:
+                return type.toString();
+        }
+    }
+
+    /*
     @objective: Creates a ParserException for an unrecognized variable error
     with the given identifier token.
     @parameters:
