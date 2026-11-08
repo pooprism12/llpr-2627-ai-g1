@@ -149,6 +149,29 @@ public class Parser {
     }
 
     /*
+    @objective: Checks the types of an arithmetic operation (+ - * / %).
+    Both operands must be numbers of the same type (no implicit conversions)
+    and the modulo can only be used with integers.
+    @parameters:
+        left: Type of the left operand (TokenType)
+        right: Type of the right operand (TokenType)
+        operator: Token of the operator, used for the error messages (Token)
+    @return: The type of the result of the operation (TokenType)
+     */
+    private TokenType checkArithmetic(TokenType left, TokenType right, Token operator) {
+        if (left != TokenType.T_INT && left != TokenType.T_FLOAT) {
+            throw errors.invalidDeclaration("Arithmetic operations need numbers", operator);
+        }
+        if (right != left) {
+            throw errors.typeMismatch(left, right, operator);
+        }
+        if (operator.getDatatype() == TokenType.T_PERCENT && left != TokenType.T_INT) {
+            throw errors.typeMismatch(TokenType.T_INT, left, operator);
+        }
+        return left;
+    }
+
+    /*
      * Runs the parser
      * @throws IOException if an I/O error occurs
      */
@@ -471,13 +494,16 @@ public class Parser {
     // <expression_list> ::= T_PLUS <term> <expression_list>
     //                      | T_MINUS <term> <expression_list>
     //                      | ε
-    private void parseExpression() {
-        parseTerm();
+    // Returns the type of the whole expression
+    private TokenType parseExpression() {
+        TokenType type = parseTerm();
 
         while (checkType(TokenType.T_PLUS) || checkType(TokenType.T_MINUS) ) {
-            advance();
-            parseTerm();
+            Token operator = advance();
+            TokenType right = parseTerm();
+            type = checkArithmetic(type, right, operator);
         }
+        return type;
     }
 
     // <term> ::= <factor> <term_list>
@@ -485,38 +511,42 @@ public class Parser {
     //              | T_SLASH <factor> <term_list>
     //              | T_PERCENT <factor> <term_list>
     //              | ε
-    private void parseTerm() {
-        parseFactor();
+    // Returns the type of the term
+    private TokenType parseTerm() {
+        TokenType type = parseFactor();
 
         while (checkType(TokenType.T_STAR) || checkType(TokenType.T_SLASH) || checkType(TokenType.T_PERCENT) ) {
-            advance();
-            parseTerm();
+            Token operator = advance();
+            TokenType right = parseFactor();
+            type = checkArithmetic(type, right, operator);
         }
+        return type;
     }
 
     // <factor> ::= T_INT_LIT
     //              T_FLOAT_LIT
     //              <identifier>
     //              T_OPEN_PARENTHESIS <expression> T_CLOSED_PARENTHESIS
-    private void parseFactor() {
+    // Returns the type of the factor
+    private TokenType parseFactor() {
 
         if (match(TokenType.T_INT_LIT)) {
-            return;
+            return TokenType.T_INT;
         }
 
         if (match(TokenType.T_FLOAT_LIT)) {
-            return;
+            return TokenType.T_FLOAT;
         }
 
-        if (match(TokenType.T_IDENTIFIER)) {
-            lookupVariable(advance());
-            return;
+        if (checkType(TokenType.T_IDENTIFIER)) {
+            Symbol variable = lookupVariable(advance());
+            return variable.getType();
         }
 
         if (match(TokenType.T_OPEN_PARENTHESIS)) {
-            parseExpression();
+            TokenType type = parseExpression();
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-            return;
+            return type;
         }
 
         throw new RuntimeException("Expected a number, variable, or an expression enclosed in parentheses, but got '" + current().getValue() + "'" );
