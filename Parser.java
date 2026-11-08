@@ -10,6 +10,10 @@ public class Parser {
     private final ParserErrorHandler errors = new ParserErrorHandler();
     private final SymbolTable symbols = new SymbolTable();
 
+    // Information about the function that is being parsed, used to check the serving statements
+    private TokenType currentFunctionType = null;   // Return type of the current function (null = outside a function)
+    private boolean servingSeen = false;            // Whether the current function has a serving statement
+
     private String line;
     private Scanner scan;
     private int[] vars;
@@ -230,7 +234,7 @@ public class Parser {
                 if (name.getDatatype() != TokenType.T_MAIN) {
                     declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
                 }
-                parseFuncDeclare();
+                parseFuncDeclare(type, name);
                 if (name.getDatatype() == TokenType.T_MAIN) {
                     if (primeSeen) {
                         throw errors.invalidFunction("Multiple prime functions found", name);
@@ -596,6 +600,9 @@ public class Parser {
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
     private void parseFuncDeclare() {
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
+        // Remember which function we are in, so that parseReturn can check the type of each serving
+        currentFunctionType = type.getDatatype();
+        servingSeen = false;
         // The parameters and the body of the function share the same scope,
         // so a local variable cannot have the same name as a parameter
         symbols.enterScope();
@@ -605,6 +612,7 @@ public class Parser {
             parseBlockBody();
         } finally {
             symbols.exitScope();
+            currentFunctionType = null;
         }
     }
 
