@@ -172,6 +172,20 @@ public class Parser {
     }
 
     /*
+    @objective: Checks that the value assigned to a variable has exactly its type
+    @parameters:
+        variable: The symbol of the variable that receives the value (Symbol)
+        valueType: The type of the expression being assigned (TokenType)
+        name: Token with the name of the variable, used for the error messages (Token)
+    @return: None
+     */
+    private void checkAssignment(Symbol variable, TokenType valueType, Token name) {
+        if (variable.getType() != valueType) {
+            throw errors.typeMismatch(variable.getType(), valueType, name);
+        }
+    }
+
+    /*
      * Runs the parser
      * @throws IOException if an I/O error occurs
      */
@@ -399,7 +413,8 @@ public class Parser {
             throw errors.invalidConstant("Cannot assign a value to the constant '" + name.getValue() + "'", name);
         }
         expect(TokenType.T_EQUAL, "homo");
-        parseExpression();
+        TokenType valueType = parseExpression();
+        checkAssignment(variable, valueType, name);
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
@@ -482,7 +497,9 @@ public class Parser {
     private void parseVarDeclare(Token name, boolean isConstant) {
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
-            parseExpression();
+            TokenType valueType = parseExpression();
+            // The variable was declared just before, so it is in the current scope
+            checkAssignment(symbols.lookup(name.getValue()), valueType, name);
         } else if (isConstant) {
             // A locked variable cannot be assigned later, so it must get its value here
             throw errors.invalidConstant("The constant '" + name.getValue() + "' must be initialized", name);
