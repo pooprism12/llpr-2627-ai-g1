@@ -1,0 +1,36 @@
+// Entry of the symbol table: all the information we need to know about a declared identifier
+public class Symbol {
+    private final String name;          // Name of the identifier (e.g. "blewxji")
+    private final TokenType type;       // Declared type: T_INT, T_FLOAT, T_BOOLEAN, T_CHAR or T_VOID
+    private final SymbolKind kind;      // Variable, parameter or function
+    private final boolean isConstant;   // True if it was declared with "locked"
+    private final Token token;          // Token of the declaration, used for the error messages
+
+    // Creates a new symbol with all its attributes
+    public Symbol(String name, TokenType type, SymbolKind kind, boolean isConstant, Token token) {
+        this.name = name;
+        this.type = type;
+        this.kind = kind;
+        this.isConstant = isConstant;
+        this.token = token;
+    }
+
+    public String getName() { return name; }
+
+    public TokenType getType() { return type; }
+
+    public SymbolKind getKind() { return kind; }
+
+    public boolean isConstant() { return isConstant; }
+
+    public Token getToken() { return token; }
+
+    // Returns a readable description of the symbol. Used for debugging
+    public String toString() {
+        String constant = "";
+        if (isConstant) {
+            constant = "locked ";
+        }
+        return kind + " " + constant + type + " " + name;
+    }
+}
