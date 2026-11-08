@@ -8,6 +8,7 @@ public class Parser {
     private final List<Token> tokens;
     private final List<Includes> includes = new ArrayList<>();
     private final ParserErrorHandler errors = new ParserErrorHandler();
+    private final SymbolTable symbols = new SymbolTable();
 
     private String line;
     private Scanner scan;
@@ -112,6 +113,24 @@ public class Parser {
     }
 
     /*
+    @objective: Validates an identifier and stores it in the symbol table of the current scope.
+    If the name was already declared in the current scope, it throws a duplicate declaration error.
+    @parameters:
+        name: Token with the name of the identifier (Token)
+        type: Token with the declared type (Token)
+        kind: Whether it is a variable, a parameter or a function (SymbolKind)
+        isConstant: Whether it was declared with "locked" (boolean)
+    @return: None
+     */
+    private void declareSymbol(Token name, Token type, SymbolKind kind, boolean isConstant) {
+        errors.validateIdentifier(name);
+        Symbol symbol = new Symbol(name.getValue(), type.getDatatype(), kind, isConstant, name);
+        if (!symbols.declare(symbol)) {
+            throw errors.duplicateDeclaration(name);
+        }
+    }
+
+    /*
      * Runs the parser
      * @throws IOException if an I/O error occurs
      */
@@ -141,17 +160,21 @@ public class Parser {
                         "Expected global variable or function", current());
             }
 
-            parseType();
+            boolean isConstant = checkType(TokenType.T_CONSTANT);
+            Token type = parseType();
 
             Token name;
             if (checkType(TokenType.T_MAIN)) {
                 name = advance();
             } else {
                 name = expect(TokenType.T_IDENTIFIER, "name");
-                errors.declare(name);
             }
 
             if (checkType(TokenType.T_OPEN_PARENTHESIS) ) {
+                // The function is declared before its body so that it can call itself
+                if (name.getDatatype() != TokenType.T_MAIN) {
+                    declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
+                }
                 parseFuncDeclare();
                 if (name.getDatatype() == TokenType.T_MAIN) {
                     if (primeSeen) {
@@ -160,6 +183,7 @@ public class Parser {
                     primeSeen = true;
                 }
             } else {
+                declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
                 parseVarDeclare();
             }
         }
@@ -266,14 +290,14 @@ public class Parser {
     // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
     private void parseBlock() {
         expect(TokenType.T_OPEN_BRACKET, "six");
-        errors.enterScope();
+        symbols.enterScope();
         try {
             while (!checkType(TokenType.T_CLOSE_BRACKET)) {
                 parseStatement();
             }
             expect(TokenType.T_CLOSE_BRACKET, "seven");
         } finally {
-            errors.exitScope();
+            symbols.exitScope();
         }
     }
 
@@ -282,9 +306,10 @@ public class Parser {
     //               | <return-statement> | <print-statement>
     private void parseStatement() {
         if (isTypeStart()) {
-            parseType();
+            boolean isConstant = checkType(TokenType.T_CONSTANT);
+            Token type = parseType();
             Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
-            errors.declare(name);
+            declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
             parseVarDeclare();
             return;
         }
