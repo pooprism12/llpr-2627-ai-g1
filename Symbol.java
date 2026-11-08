@@ -1,4 +1,6 @@
-// Entry of the symbol table: all the information we need to know about a declared identifier
+/*
+Entry of the symbol table: all the information we need to know about a declared identifier
+ */
 public class Symbol {
     private final String name;          // Name of the identifier (e.g. "blewxji")
     private final TokenType type;       // Declared type: T_INT, T_FLOAT, T_BOOLEAN, T_CHAR or T_VOID
@@ -6,7 +8,16 @@ public class Symbol {
     private final boolean isConstant;   // True if it was declared with "locked"
     private final Token token;          // Token of the declaration, used for the error messages
 
-    // Creates a new symbol with all its attributes
+    /*
+    @objective: Creates a new symbol with all its attributes
+    @parameters:
+        name: Name of the identifier (String)
+        type: Declared type of the identifier (TokenType)
+        kind: Kind of identifier: variable, parameter or function (SymbolKind)
+        isConstant: Whether it was declared with "locked" (boolean)
+        token: Token where the identifier was declared (Token)
+    @return: None
+     */
     public Symbol(String name, TokenType type, SymbolKind kind, boolean isConstant, Token token) {
         this.name = name;
         this.type = type;
@@ -25,7 +36,11 @@ public class Symbol {
 
     public Token getToken() { return token; }
 
-    // Returns a readable description of the symbol. Used for debugging
+    /*
+    @objective: Returns a readable description of the symbol, useful for debugging
+    @parameters: None
+    @return: Description of the symbol (String)
+     */
     public String toString() {
         String constant = "";
         if (isConstant) {
