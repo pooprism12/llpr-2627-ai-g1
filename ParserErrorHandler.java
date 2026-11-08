@@ -170,6 +170,18 @@ public class ParserErrorHandler {
     }
 
     /*
+    @objective: Creates a ParserException for an invalid use of a constant (locked)
+    with the given details and token.
+    @parameters:
+        details: Additional details about the invalid use of the constant (String)
+        token: The token of the constant (Token)
+    @return: A ParserException representing the invalid constant error
+     */
+    public ParserException invalidConstant(String details, Token token) {
+        return error(ErrorKind.INVALID_CONSTANT, details, token);
+    }
+
+    /*
     @objective: Creates a ParserException for an unrecognized variable error
     with the given identifier token.
     @parameters:
