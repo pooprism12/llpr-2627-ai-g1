@@ -612,7 +612,7 @@ public class Parser {
     // <function-list> ::= <function> <function_plus> | ε
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
-    private void parseFuncDeclare() {
+    private void parseFuncDeclare(Token type, Token name) {
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         // Remember which function we are in, so that parseReturn can check the type of each serving
         currentFunctionType = type.getDatatype();
