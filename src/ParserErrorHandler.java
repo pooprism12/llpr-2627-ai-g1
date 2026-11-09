@@ -121,6 +121,11 @@ public class ParserErrorHandler {
         return error(ErrorKind.INVALID_DECLARATION, details, token);
     }
 
+    public ParserException unexpectedToken(TokenType expected, Token actual) {
+        return error(ErrorKind.UNEXPECTED_TOKEN,
+                "Expected " + expected + " but found " + actual.getDatatype(), actual);
+    }
+
     /*
     @objective: Creates a ParserException for an invalid import error with
     the given details and token.
@@ -271,6 +276,8 @@ public class ParserErrorHandler {
             image = "unrecognized_var.png";
         } else if (kind == ErrorKind.SEGMENTATION_FAULT) {
             image = "segmentation_fault.png";
+        } else if (kind == ErrorKind.UNEXPECTED_TOKEN) {
+            image = "unexpected_token.png";
         }
         showImage(image, "Parser error", message, JOptionPane.ERROR_MESSAGE);
         return new ParserException(kind, message);
