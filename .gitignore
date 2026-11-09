@@ -9,3 +9,5 @@
 # Editor-based HTTP Client requests
 /httpRequests/
 .idea/
+out/
+.DS_Store
