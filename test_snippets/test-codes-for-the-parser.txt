@@ -1,0 +1,235 @@
+# BEGIN invalid-variable-type
+aura prime four twenty six
+    yeet b homo 3 slay
+    aura a homo 2 slay
+    aura c slay
+
+    c homo b + a slay 
+
+
+    serving 0 slay
+seven 
+# END invalid-variable-type
+
+
+
+# BEGIN functions-invalid-return
+fr? passingGrade four decimalaura score twenty six
+	tung four score highdiff 5.5 twenty six
+		serving 1 slay
+	seven
+	sahur six
+		serving 0 slay
+	seven
+seven
+
+aura prime four twenty six
+    decimalaura score homo 4.6 slay
+    fr? flag slay
+    flag homo passingGrade four score twenty slay
+	
+    serving 0 slay
+seven 
+# END functions-invalid-return
+
+# BEGIN functions-invalid-type
+yeet passingGrade four decimalaura score twenty six
+	tung four score highdiff 5.5 twenty six
+		serving nocap slay
+	seven
+	sahur six
+		serving cap slay
+	seven
+seven
+
+aura prime four twenty six
+    decimalaura score homo 4.6 slay
+    fr? flag slay
+    flag homo passingGrade four score twenty slay
+	
+    serving 0 slay
+seven 
+# END functions-invalid-type
+
+
+# BEGIN functions-missing-closing-bracket
+aura prime four twenty six
+    serving 0 slay
+# END functions-missing-closing-bracket
+
+# BEGIN missing-slay
+aura prime four twenty six
+
+    aura num homo 36 slay
+    aura remainder homo 5 slay
+    aura result slay
+    result homo 36 % 5
+
+    serving 0 slay
+seven
+# END missing-slay
+
+# BEGIN invalid-structure-format
+aura prime four twenty six
+    aura exponent homo 5 slay
+    aura num homo 2 slay
+    aura i homo 0 slay
+    aura result homo 1 slay
+    cooking exponent lowdiff i six
+	    i homo i + 1 slay
+	    result = result * 2 slay
+    seven
+
+    serving 0 slay
+seven
+# END invalid-structure-format
+
+# BEGIN unknown-id
+aura prime four twenty six
+
+    aura exponent homo 5 slay
+    aura num homo 2 slay
+    aura i homo 0 slay
+    aura result homo 1 slay
+    cooking four exponent lowdiff i twenty six
+	    j homo j + 1 slay
+	    result = result * 2 slay
+    seven
+
+    serving 0 slay
+seven
+# END unknown-id
+
+# BEGIN if-else-missing
+aura prime four twenty six
+    decimalaura score homo 4.6 slay
+    fr? flag slay
+    tung four score highdiff 5.5 twenty six
+	flag homo nocap slay
+	serving 0 slay
+    seven
+
+    flag homo cap slay
+
+    serving 0 slay
+seven
+# END if-else-missing
+
+# BEGIN functions-stray-comma
+fr? passingGrade four decimalaura , score twenty six
+	tung four score highdiff 5 twenty six
+		serving nocap slay
+	seven
+	sahur six
+		serving cap slay
+	seven
+seven
+
+aura prime four twenty six
+    decimalaura homo 4.6 slay
+    fr? flag slay
+    flag homo passingGrade four score twenty slay
+	
+    serving 0 
+seven
+# END functions-stray-comma
+
+# BEGIN mixed-type-expressions
+aura prime four twenty six
+    yeet b slay
+    aura a homo 2 slay
+    aura c slay
+
+    c homo b + a slay
+
+    serving 0 slay
+seven 
+# END mixed-type-expressions
+
+# BEGIN unknown-library
+fanumtax $invalidlibrary$
+
+aura prime four twenty six
+    aura b homo 6 slay
+    aura a homo 2 slay
+    aura c slay
+
+    c homo b + a slay
+
+    serving 0 slay
+seven 
+# END unknown-library
+
+
+# BEGIN valid-cases1
+fr? passingGrade four decimalaura , score twenty six
+	tung four score highdiff 5 twenty six
+		serving nocap slay
+	seven
+	sahur six
+		serving cap slay
+	seven
+seven
+
+aura prime four twenty six
+    // assuming this is how array grammar will work
+    decimalaura grades~5 homo six 4.6 , 5 , 6 , 2 , 7 seven slay
+    aura i homo 0 slay
+    decimalaura result homo 0 slay
+    fr? flag slay
+    // assuming this is how the for loop will work
+    farming i to 5 six
+	   result homo result + grades~i
+    seven
+    flag homo passingGrade four score / 5 twenty slay
+	
+    serving 0 
+seven
+# END valid-cases1
+
+# BEGIN scope-issues
+  backrooms numDeclare four twenty six
+	aura a homo 6 slay
+    	aura b homo 2 slay
+  seven
+aura prime four twenty six
+    aura c slay
+
+    c homo b + a slay
+
+
+    serving 0 slay
+seven 
+# END scope-issues
+
+# BEGIN duplicate-id
+aura prime four twenty six
+    aura b homo 6 slay
+    aura a homo 2 slay
+    yeet a slay
+    aura c slay
+
+    c homo b + a slay
+
+    serving 0 slay
+seven
+# END duplicate-id
+
+# BEGIN functions-no-parameters
+fr? passingGrade four decimalaura score twenty six
+	tung four score highdiff 5.5 twenty six
+		serving nocap slay
+	seven
+	sahur six
+		serving cap slay
+	seven
+seven
+
+aura prime four twenty six
+    decimalaura score homo 4.6 slay
+    fr? flag slay
+    flag homo passingGrade four twenty slay
+	
+    serving 0 
+seven
+# END functions-no-parameters

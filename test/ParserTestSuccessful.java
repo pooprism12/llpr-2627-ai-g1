@@ -1,11 +1,12 @@
 
+import java.io.IOException;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ParserTest {
+public class ParserTestSuccessful {
 
     // @Objective: Test that peek returns the token at the requested offset without consuming it
     // @Input: A list of tokens with a first token of type T_INT and a second token of type T_IDENTIFIER
@@ -62,5 +63,21 @@ class ParserTest {
         // that is thrown in the Parser class when no prime function is found, so it basically
         // checks that the exception is thrown for the correct reason
         assertEquals("No prime function found", exception.getMessage());
+    }
+
+
+
+    @Test
+    void validCases1SnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("valid-cases1");
+    }
+
+
+    // @Objective: Test that the parser does not throw any exceptions when parsing a valid code snippet
+    // @Input: A code snippet id
+    // @Output: No exceptions are thrown when parsing the code snippet
+    private void assertSnippetDoesNotThrow(String id) throws IOException {
+        Parser parser = new Parser(new Scanner(TestSnippetReaderParser.readSnippet(id)).tokenize());
+        assertDoesNotThrow(parser::run);
     }
 }
