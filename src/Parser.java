@@ -199,10 +199,16 @@ public class Parser {
     }
 
     private void parseCode() {
+
+        // include declaration
         while (checkType(TokenType.T_INCLUDE)) {
             parseImport();
         }
-        // TODO: the struct has to be parsed differently
+
+        // struct declaration
+        while (checkType(TokenType.T_STRUCT)) {
+            parseStruct();
+        }
 
         // Global variables and functions both begin with <type> <ID>
         // So only difference is the token after the ID
@@ -210,13 +216,12 @@ public class Parser {
         // Also whether the main has been seen yet or not
         boolean primeSeen = false;
 
+        // keep reading top-level declarations
         while(!checkType(TokenType.T_EOF)) {
-            if (checkType(TokenType.T_STRUCT)) {
-                throw errors.invalidStruct("Invalid or unsupported struct declaration", current());
-            }
+
+            // check if global declarations start with type, throw an error otherwise
             if (!isTypeStart()) {
-                throw errors.invalidDeclaration(
-                        "Expected global variable or function", current());
+                throw errors.invalidDeclaration("Expected global variable or function", current());
             }
 
             boolean isConstant = checkType(TokenType.T_CONSTANT);
@@ -229,27 +234,36 @@ public class Parser {
                 name = expect(TokenType.T_IDENTIFIER, "name");
             }
 
+            // look at token after the name
             if (checkType(TokenType.T_OPEN_PARENTHESIS) ) {
+
                 // The function is declared before its body so that it can call itself
                 if (name.getDatatype() != TokenType.T_MAIN) {
                     declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
                 }
+
+                // parse the rest of the function
                 parseFuncDeclare(type, name);
+
+                // checks for exactly just one main function declaration
                 if (name.getDatatype() == TokenType.T_MAIN) {
                     if (primeSeen) {
                         throw errors.invalidFunction("Multiple prime functions found", name);
                     }
                     primeSeen = true;
                 }
+            // variable
             } else {
+                // add variable to the symbol table
                 declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
                 parseVarDeclare(name, isConstant);
             }
         }
+
+        // check if main function is ever declared
         if (!primeSeen) {
             throw new RuntimeException("No prime function found");
         } else {
-            System.out.println("Parsing completed successfuly. HELLOHELLOHELLO");
             errors.showSuccess();
         }
 
@@ -459,7 +473,6 @@ public class Parser {
         // <else-if_plus> ::= <else-if_list> | ε
         // <else-if> ::= T_ELSE_IF (<condition-list>) <block>
         while(match(TokenType.T_ELIF)) {
-            expect(TokenType.T_ELIF, "tungtung");
             expect(TokenType.T_OPEN_PARENTHESIS, "four");
             parseConditionList();
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
