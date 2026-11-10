@@ -1,0 +1,89 @@
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public class ParserTestFailure {
+    @Test
+    void invalidVariableTypeSnippet() throws IOException {
+        assertSnippetError("invalid-variable-type", ErrorKind.INVALID_TYPE);
+    }
+
+    @Test
+    void functionsInvalidReturnSnippet() throws IOException {
+        assertSnippetError("functions-invalid-return", ErrorKind.INVALID_TYPE);
+    }
+
+    @Test
+    void functionsInvalidTypeSnippet() throws IOException {
+        assertSnippetError("functions-invalid-type", ErrorKind.INVALID_TYPE);
+    }
+
+    @Test
+    void functionsMissingClosingBracketSnippet() throws IOException {
+        assertSnippetError("functions-missing-closing-bracket", ErrorKind.UNEXPECTED_TOKEN);
+    }
+
+    @Test
+    void missingSlaySnippet() throws IOException {
+        assertSnippetError("missing-slay", ErrorKind.UNEXPECTED_TOKEN);
+    }
+
+    @Test
+    void invalidStructureFormatSnippet() throws IOException {
+        assertSnippetError("invalid-structure-format", ErrorKind.UNEXPECTED_TOKEN);
+    }
+
+    @Test
+    void unknownIdSnippet() throws IOException {
+        assertSnippetError("unknown-id", ErrorKind.UNRECOGNIZED_VARIABLE);
+    }
+
+    @Test
+    void ifElseMissingSnippet() throws IOException {
+        assertSnippetError("if-else-missing", ErrorKind.UNEXPECTED_TOKEN);
+    }
+
+    @Test
+    void functionsStrayCommaSnippet() throws IOException {
+        assertSnippetError("functions-stray-comma", ErrorKind.INVALID_IDENTIFIER);
+    }
+
+    @Test
+    void mixedTypeExpressionsSnippet() throws IOException {
+        assertSnippetError("mixed-type-expressions", ErrorKind.INVALID_TYPE);
+    }
+
+    @Test
+    void unknownLibrarySnippet() throws IOException {
+        assertSnippetError("unknown-library", ErrorKind.INVALID_IMPORT);
+    }
+
+    @Test
+    void scopeIssuesSnippet() throws IOException {
+        assertSnippetError("scope-issues", ErrorKind.UNRECOGNIZED_VARIABLE);
+    }
+
+    @Test
+    void duplicateIdSnippet() throws IOException {
+        assertSnippetError("duplicate-id", ErrorKind.DUPLICATE_DECLARATION);
+    }
+
+    @Test
+    void functionsNoParametersSnippet() throws IOException {
+        assertSnippetError("functions-no-parameters", ErrorKind.INVALID_FUNCTION);
+    }
+
+    // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
+    // when parsing a code snippet with an error
+    // @Input: A code snippet id and the expected ErrorKind
+    // @Output: A ParserException is thrown with the expected ErrorKind
+    private void assertSnippetError(String id, ErrorKind expectedError) throws IOException {
+        Parser parser = new Parser(new Scanner(TestSnippetReaderParser.readSnippet(id)).tokenize());
+        ParserErrorHandler.ParserException exception =
+                assertThrows(ParserErrorHandler.ParserException.class, parser::run);
+        assertEquals(expectedError, exception.getErrorKind());
+    }
+}

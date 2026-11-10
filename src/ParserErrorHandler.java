@@ -277,7 +277,13 @@ public class ParserErrorHandler {
         } else if (kind == ErrorKind.SEGMENTATION_FAULT) {
             image = "segmentation_fault.png";
         } else if (kind == ErrorKind.UNEXPECTED_TOKEN) {
-            image = "unexpected_token.png";
+            image = "UnexpectedToken.png";
+        } else if (kind == ErrorKind.DUPLICATE_DECLARATION) {
+            image = "duplicates.png";
+        } else if (kind == ErrorKind.INVALID_FUNCTION) {
+            image = "invalid_function.png";
+        } else if (kind == ErrorKind.INVALID_IDENTIFIER) {
+            image = "invalid_ID.png";
         }
         showImage(image, "Parser error", message, JOptionPane.ERROR_MESSAGE);
         return new ParserException(kind, message);
