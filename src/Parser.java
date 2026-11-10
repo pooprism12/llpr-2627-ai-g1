@@ -96,7 +96,7 @@ public class Parser {
         if (t == TokenType.T_IDENTIFIER) {
             throw errors.invalidIdentifier(current());
         }
-        throw new RuntimeException("Expected token of type " + t);
+        throw errors.unexpectedToken(t, current());
     }
 
     /*
@@ -388,6 +388,9 @@ public class Parser {
     private void parseBlockBody() {
         expect(TokenType.T_OPEN_BRACKET, "six");
         while (!checkType(TokenType.T_CLOSE_BRACKET)) {
+            if (checkType(TokenType.T_EOF)) {
+                throw errors.unexpectedToken(TokenType.T_CLOSE_BRACKET, current());
+            }
             parseStatement();
         }
         expect(TokenType.T_CLOSE_BRACKET, "seven");
@@ -591,6 +594,10 @@ public class Parser {
             return TokenType.T_INT;
         }
 
+        if (match(TokenType.T_TRUE ) || match(TokenType.T_FALSE)) {
+            return TokenType.T_BOOLEAN;
+        }
+
         if (match(TokenType.T_FLOAT_LIT)) {
             return TokenType.T_FLOAT;
         }
@@ -606,7 +613,9 @@ public class Parser {
             return type;
         }
 
-        throw new RuntimeException("Expected a number, variable, or an expression enclosed in parentheses, but got '" + current().getValue() + "'" );
+        throw errors.invalidDeclaration(
+                "Expected a number, variable, or an expression enclosed in parentheses",
+                current());
     }
 
     // <function-list> ::= <function> <function_plus> | ε

@@ -35,6 +35,9 @@ public class Scanner {
             while (i < input.length() && Character.isWhitespace(input.charAt(i))) {   // línea 35
                 i++;
             }
+            if (i >= input.length()) {
+                break;
+            }
             begin_index = i;
             while (i < input.length() && !Character.isWhitespace(input.charAt(i))) {  // línea 39
                 i++;
