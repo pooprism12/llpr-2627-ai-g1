@@ -9,6 +9,7 @@ public class Parser {
     private final List<Includes> includes = new ArrayList<>();
     private final ParserErrorHandler errors = new ParserErrorHandler();
     private final SymbolTable symbols = new SymbolTable();
+    private TreeNode rootAST;
 
     // Information about the function that is being parsed, used to check the serving statements
     private TokenType currentFunctionType = null;   // Return type of the current function (null = outside a function)
@@ -334,10 +335,11 @@ public class Parser {
         parseCondition();
     }
 
-    private void parseCondition() {
+    private TreeNode parseCondition() {
         // Parse the <expression> and then check for a comparison operators available
         // We don't have < or <= so just > or >=
         TokenType left = parseExpression();
+
         Token operator = current();
         if (!match(TokenType.T_EQUAL_EQUAL)
                 && !match(TokenType.T_GREATER)
@@ -550,20 +552,33 @@ public class Parser {
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
+
+    private TreeNode createSubTree(Token operator, TreeNode right, TokenType check, TreeNode curr_tree, GrammarType type) {
+        List<TreeNode> leaves = new ArrayList<>();
+        leaves.add(curr_tree);
+        leaves.add(right);
+
+        return new TreeNode(type, operator, leaves, check);
+    }
     // <expression> ::= <term> <expression_list>
     // <expression_list> ::= T_PLUS <term> <expression_list>
     //                      | T_MINUS <term> <expression_list>
     //                      | ε
-    // Returns the type of the whole expression
-    private TokenType parseExpression() {
-        TokenType type = parseTerm();
+    // Returns the current tree of the code
+    private TreeNode parseExpression() {
+        TreeNode curr_tree = parseTerm();
 
         while (checkType(TokenType.T_PLUS) || checkType(TokenType.T_MINUS) ) {
             Token operator = advance();
-            TokenType right = parseTerm();
-            type = checkArithmetic(type, right, operator);
+            TreeNode right = parseTerm();
+            TokenType check = checkArithmetic(curr_tree.getDataType(), right.getDataType(), operator);
+
+            // new tree created from the new terms
+            TreeNode subtree = createSubTree(operator, right, check, curr_tree, GrammarType.EXPRESSION);
+
+            curr_tree = subtree;
         }
-        return type;
+        return curr_tree;
     }
 
     // <term> ::= <factor> <term_list>
@@ -571,16 +586,21 @@ public class Parser {
     //              | T_SLASH <factor> <term_list>
     //              | T_PERCENT <factor> <term_list>
     //              | ε
-    // Returns the type of the term
-    private TokenType parseTerm() {
-        TokenType type = parseFactor();
+    // Returns the current tree of the code
+    private TreeNode parseTerm() {
+        TreeNode curr_tree = parseFactor();
 
         while (checkType(TokenType.T_STAR) || checkType(TokenType.T_SLASH) || checkType(TokenType.T_PERCENT) ) {
             Token operator = advance();
-            TokenType right = parseFactor();
-            type = checkArithmetic(type, right, operator);
+            TreeNode right = parseFactor();
+            TokenType check = checkArithmetic(curr_tree.getDataType(), right.getDataType(), operator);
+
+            // new tree created from the new terms
+            TreeNode subtree = createSubTree(operator, right, check, curr_tree, GrammarType.TERM);
+
+            curr_tree = subtree;
         }
-        return type;
+        return curr_tree;
     }
 
     // <factor> ::= T_INT_LIT
@@ -588,27 +608,27 @@ public class Parser {
     //              <identifier>
     //              T_OPEN_PARENTHESIS <expression> T_CLOSED_PARENTHESIS
     // Returns the type of the factor
-    private TokenType parseFactor() {
-
+    private TreeNode parseFactor() {
+        Token curr_token = current();
         if (match(TokenType.T_INT_LIT)) {
-            return TokenType.T_INT;
+            return new TreeNode(GrammarType.VALUE, curr_token, new ArrayList<>(), TokenType.T_INT);
         }
 
         if (match(TokenType.T_TRUE ) || match(TokenType.T_FALSE)) {
-            return TokenType.T_BOOLEAN;
+            return new TreeNode(GrammarType.VALUE, curr_token, new ArrayList<>(),  TokenType.T_BOOLEAN);
         }
 
         if (match(TokenType.T_FLOAT_LIT)) {
-            return TokenType.T_FLOAT;
+            return new TreeNode(GrammarType.VALUE, curr_token, new ArrayList<>(), TokenType.T_FLOAT);
         }
 
         if (checkType(TokenType.T_IDENTIFIER)) {
             Symbol variable = lookupVariable(advance());
-            return variable.getType();
+            return new TreeNode(GrammarType.VAR_USED, curr_token, new ArrayList<>(), variable.getType());
         }
 
         if (match(TokenType.T_OPEN_PARENTHESIS)) {
-            TokenType type = parseExpression();
+            TreeNode type = parseExpression();
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
             return type;
         }
@@ -617,7 +637,6 @@ public class Parser {
                 "Expected a number, variable, or an expression enclosed in parentheses",
                 current());
     }
-
     // <function-list> ::= <function> <function_plus> | ε
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>

@@ -1,4 +1,3 @@
-package src;
 
 /**
  * Grammar Type enumeration to get all the important grammar portions for creating the syntax tree to be used for the TAC
