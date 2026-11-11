@@ -545,32 +545,43 @@ public class Parser {
         return new TreeNode (GrammarType.RETURN, serving, leaves, currentFunctionType);
     }
 
-    // <print-statement> ::= T_PRINT <expression> T_SEMICOLON
-    private void parsePrint() {
-        int typePercentage = 0;
+    // <print-statement> ::= T_PRINT ( <print-text> <print-items> ) T_SEMICOLON
+    // <print-items> ::= T_COMMA <print-item> <print-items> | ε
+    private TreeNode parsePrint() {
 
-        expect(TokenType.T_PRINT, "yap");
-        expect(TokenType.T_OPEN_PARENTHESIS, "(");
+        List<TreeNode> leaves = new ArrayList<>();
+
+        Token yap = expect(TokenType.T_PRINT, "yap");
+
+        leaves.add(parsePrintText());
+        while(checkType(TokenType.T_COMMA)) {
+            leaves.add(parsePrintItem());
+        }
+
+        expect(TokenType.T_SEMICOLON, "slay");
+        return new TreeNode(GrammarType.PRINT, yap, leaves, null);
+    }
+
+    // <print-item> ::= <print-text> | <expression>
+    private TreeNode parsePrintItem() {
+        if (checkType(TokenType.T_QUOTATION)) {
+            return parsePrintText();
+        }
+
+        return parseExpression();
+    }
+
+    // <print-text> ::= T_QUOTATION <text> T_QUOTATION
+    // <text> ::= T_STRING <text> | ε
+    private TreeNode parsePrintText() {
+        List<TreeNode> leaves = new ArrayList<>();
         expect(TokenType.T_QUOTATION, "$");
-        expect(TokenType.T_STRING, "string");
-        if (expect(TokenType.T_COLON, "ate") != null) {
-            if(expect(TokenType.T_INT, "aura") != null) {
-
-            } else if (expect(TokenType.T_FLOAT, "decimalaura") != null) {
-
-            } else if (expect(TokenType.T_BOOLEAN, "fr?") != null) {
-
-            } else if (expect(TokenType.T_CHAR, "yeet") != null) {
-
-            } else {
-                throw new RuntimeException("Expected a type but got '" + current().getValue() + "'");
-            }
+        while (checkType(TokenType.T_STRING)) {
+            Token text = advance();
+            leaves.add(new TreeNode(GrammarType.VALUE, text, new ArrayList<>(), TokenType.T_STRING));
         }
         expect(TokenType.T_QUOTATION, "$");
-        expect(TokenType.T_COMMA, ",");
-        expect(TokenType.T_IDENTIFIER, "ID"); // ...
-        expect(TokenType.T_CLOSED_PARENTHESIS, ")");
-        expect(TokenType.T_SEMICOLON, "slay");
+        return new TreeNode(GrammarType.TEXT, null, leaves, TokenType.T_STRING);
     }
 
     // <type> ::= T_INT | T_CONSTANT T_INT
