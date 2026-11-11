@@ -326,20 +326,32 @@ public class Parser {
     // <condition-not> ::= T_NOT<condition-not> | <condition>
     // <condition> ::= <expression><comparison-operator><expression>
     // <comparison-operator> ::= T_EQUAL_EQUAL | T_GREATER | T_GREAT_EQUAL
-    private void parseConditionList() {
+    private TreeNode parseConditionList() {
         // Begin with the <condition-and> and repeat
         // if it finds more T_ORs
-        do {
-            parseConditionAnd();
-        } while (match(TokenType.T_OR));
+        TreeNode curr_tree = parseConditionAnd();
+        while (checkType(TokenType.T_OR)) {
+            Token operator = advance();
+            TreeNode right = parseConditionAnd();
+
+            TreeNode subtree = createSubTree(operator, right, TokenType.T_BOOLEAN, curr_tree, GrammarType.LOGIC_OPS);
+            curr_tree = subtree;
+        }
+        return curr_tree;
     }
 
-    private void parseConditionAnd() {
+    private TreeNode parseConditionAnd() {
         // Do the <condition-and> and repeat
         // if it keeps finding T_ANDs
-        do {
-            parseConditionNot();
-        } while (match(TokenType.T_AND));
+        TreeNode curr_tree = parseConditionNot();
+        while (checkType(TokenType.T_AND)) {
+            Token operator = advance();
+            TreeNode right = parseConditionNot();
+
+            TreeNode subtree = createSubTree(operator, right, TokenType.T_BOOLEAN, curr_tree, GrammarType.LOGIC_OPS);
+            curr_tree = subtree;
+        }
+        return curr_tree;
     }
 
     private TreeNode parseConditionNot() {
@@ -461,7 +473,8 @@ public class Parser {
     }
 
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
-    private void parseAssignment() {
+    private TreeNode parseAssignment() {
+        List<TreeNode> leaves = new ArrayList<>();
         Token name = expect(TokenType.T_IDENTIFIER, "a variable name"); // placeholder
         Symbol variable = lookupVariable(name);
         // A locked variable keeps the value it was declared with
@@ -469,9 +482,12 @@ public class Parser {
             throw errors.invalidConstant("Cannot assign a value to the constant '" + name.getValue() + "'", name);
         }
         expect(TokenType.T_EQUAL, "homo");
-        TokenType valueType = parseExpression();
-        checkAssignment(variable, valueType, name);
+        TreeNode value = parseExpression();
+        leaves.add(value);
+
+        checkAssignment(variable, value.getDataType(), name);
         expect(TokenType.T_SEMICOLON, "slay");
+        return new TreeNode(GrammarType.ASSIGNMENT, name, leaves, variable.getType());
     }
 
     // <if-statement> ::= T_IF (<condition-list>) <block> <else-if_list> <else>
@@ -564,17 +580,22 @@ public class Parser {
     //      | <type> <identifier> T_EQUAL <expression> T_SEMICOLON
     //
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
-    private void parseVarDeclare(Token name, boolean isConstant) {
+    private TreeNode parseVarDeclare(Token name, boolean isConstant) {
+        List<TreeNode> leaves = new ArrayList<>();
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
-            TokenType valueType = parseExpression();
+            TreeNode value = parseExpression();
+            leaves.add(value);
             // The variable was declared just before, so it is in the current scope
-            checkAssignment(symbols.lookup(name.getValue()), valueType, name);
+            checkAssignment(symbols.lookup(name.getValue()), value.getDataType(), name);
+
         } else if (isConstant) {
             // A locked variable cannot be assigned later, so it must get its value here
             throw errors.invalidConstant("The constant '" + name.getValue() + "' must be initialized", name);
         }
         expect(TokenType.T_SEMICOLON, "slay");
+
+        return new TreeNode(GrammarType.VAR_DECLARE, name, leaves, lookupVariable(name).getType());
     }
 
 
