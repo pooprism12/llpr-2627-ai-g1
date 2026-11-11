@@ -687,7 +687,8 @@ public class Parser {
     // <function-list> ::= <function> <function_plus> | ε
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
-    private void parseFuncDeclare(Token type, Token name) {
+    private TreeNode parseFuncDeclare(Token type, Token name) {
+        List<TreeNode> leaves = new ArrayList<>();
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         // Remember which function we are in, so that parseReturn can check the type of each serving
         currentFunctionType = type.getDatatype();
@@ -696,13 +697,14 @@ public class Parser {
         // so a local variable cannot have the same name as a parameter
         symbols.enterScope();
         try {
-            parseParameters();
+            leaves.add(parseParameters());
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-            parseBlockBody();
+            leaves.add(parseBlockBody());
             // Requirement: "if it's giving, it has to serve" -> a function that is not backrooms must return a value
             if (currentFunctionType != TokenType.T_VOID && !servingSeen) {
                 throw errors.invalidFunction("The function '" + name.getValue() + "' must serve a value", name);
             }
+            return new TreeNode(GrammarType.FUNCTION_DECLARE, null, leaves, null);
         } finally {
             symbols.exitScope();
             currentFunctionType = null;
@@ -714,6 +716,8 @@ public class Parser {
     // <field_list> ::= <field> <field_list> | ε
     // <field> ::= <type> <identifier> T_SEMICOLON
     private void parseStruct() {
+        List<TreeNode> leaves = new ArrayList<>();
+
         expect(TokenType.T_STRUCT, "LARP");
         expect(TokenType.T_IDENTIFIER, "a struct name");
         expect(TokenType.T_OPEN_BRACKET, "six");
@@ -732,14 +736,15 @@ public class Parser {
     // <parameters> ::= <parameter> <more_parameters> | ε
     // <more_parameters> ::= T_COMMA <parameter> <more_parameters> | ε
     // <parameter> ::= <type> <identifier>
-    private void parseParameters() {
-        if (!isTypeStart()) {
-            return;
+    private TreeNode parseParameters() {
+        List<TreeNode> leaves = new ArrayList<>();
+        if (isTypeStart()) {
+            leaves.add(parseParameter());
+            while (match(TokenType.T_COMMA)) {
+                leaves.add(parseParameter());
+            }
         }
-        parseParameter();
-        while (match(TokenType.T_COMMA)) {
-            parseParameter();
-        }
+        return new TreeNode(GrammarType.PARAMS, null, leaves, null);
     }
 
     /*
@@ -747,11 +752,12 @@ public class Parser {
     @parameters: None
     @return: None
      */
-    private void parseParameter() {
+    private TreeNode parseParameter() {
         boolean isConstant = checkType(TokenType.T_CONSTANT);
         Token type = parseType();
         Token name = expect(TokenType.T_IDENTIFIER, "a parameter name");
         declareSymbol(name, type, SymbolKind.PARAMETER, isConstant);
+        return new TreeNode(GrammarType.PARAM, name, new ArrayList<>(), type.getDatatype());
     }
 
 }
