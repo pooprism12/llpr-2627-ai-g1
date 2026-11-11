@@ -199,6 +199,24 @@ public class Parser {
         parseCode();
     }
 
+    /*
+        @objective: Builds a node on top of the current grammar tree that was parsed so far.
+        @parameters:
+            operator: Token of the operator
+            right: The new grammar on the right side that is being parsed
+            check: The tokentype of the result of the evaluation of its leaves
+            curr_tree: Current grammar tree before parsing of new grammar
+            type: Type of grammar the node will be used for in the TAC
+            @return: New node containing the sub tree and new nodes built on top of it
+    */
+    private TreeNode createSubTree(Token operator, TreeNode right, TokenType check, TreeNode curr_tree, GrammarType type) {
+        List<TreeNode> leaves = new ArrayList<>();
+        leaves.add(curr_tree);
+        leaves.add(right);
+
+        return new TreeNode(type, operator, leaves, check);
+    }
+
     private void parseCode() {
         while (checkType(TokenType.T_INCLUDE)) {
             parseImport();
@@ -324,21 +342,23 @@ public class Parser {
         } while (match(TokenType.T_AND));
     }
 
-    private void parseConditionNot() {
+    private TreeNode parseConditionNot() {
         // Do the <condition-not> and repeat
         // if it keeps finding T_NOTs
+        Token operator = current();                  // save the not token
         if (match(TokenType.T_NOT)) {
-            parseConditionNot();
-            return;
+            List<TreeNode> leaves = new ArrayList<>();
+            leaves.add(parseConditionNot());         // add not token as a tree node
+            return new TreeNode(GrammarType.LOGIC_OPS, operator, leaves, TokenType.T_BOOLEAN);
         }
-        // In the case of no T_NOT, just parse the <condition>
-        parseCondition();
+        // In the case of no T_NOT, just parse the <condition> and save the condition in the tree
+        return parseCondition();
     }
 
     private TreeNode parseCondition() {
         // Parse the <expression> and then check for a comparison operators available
         // We don't have < or <= so just > or >=
-        TokenType left = parseExpression();
+        TreeNode curr_tree = parseExpression();
 
         Token operator = current();
         if (!match(TokenType.T_EQUAL_EQUAL)
@@ -346,8 +366,13 @@ public class Parser {
                 && !match(TokenType.T_GREAT_EQUAL)) {
             throw errors.invalidDeclaration("Expected a comparison operator", current());
         }
-        TokenType right = parseExpression();
-        checkComparison(left, right, operator);
+        TreeNode right = parseExpression();
+        checkComparison(curr_tree.getDataType(), right.getDataType(), operator);
+
+        TreeNode subtree = createSubTree(operator, right, TokenType.T_BOOLEAN ,curr_tree, GrammarType.CONDITION);
+        curr_tree = subtree;
+
+        return curr_tree;
     }
 
     /*
@@ -553,13 +578,7 @@ public class Parser {
     }
 
 
-    private TreeNode createSubTree(Token operator, TreeNode right, TokenType check, TreeNode curr_tree, GrammarType type) {
-        List<TreeNode> leaves = new ArrayList<>();
-        leaves.add(curr_tree);
-        leaves.add(right);
 
-        return new TreeNode(type, operator, leaves, check);
-    }
     // <expression> ::= <term> <expression_list>
     // <expression_list> ::= T_PLUS <term> <expression_list>
     //                      | T_MINUS <term> <expression_list>
