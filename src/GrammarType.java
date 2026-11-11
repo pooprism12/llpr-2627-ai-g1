@@ -4,6 +4,7 @@
  */
 public enum GrammarType {
     PROGRAM,
+    IMPORT,
     WHILE,
     FOR,
     BLOCK,
@@ -22,8 +23,6 @@ public enum GrammarType {
     STRUCT,
     PARAMS,
     PARAM,
-    ARITHMETIC_OPS,
-    BOOLEAN_OPS,
     LOGIC_OPS,
     VAR_USED,
     VALUE

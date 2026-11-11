@@ -218,8 +218,9 @@ public class Parser {
     }
 
     private void parseCode() {
+        List<TreeNode> leaves = new ArrayList<>();
         while (checkType(TokenType.T_INCLUDE)) {
-            parseImport();
+            leaves.add(parseImport());
         }
         // TODO: the struct has to be parsed differently
 
@@ -253,7 +254,7 @@ public class Parser {
                 if (name.getDatatype() != TokenType.T_MAIN) {
                     declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
                 }
-                parseFuncDeclare(type, name);
+                leaves.add(parseFuncDeclare(type, name));
                 if (name.getDatatype() == TokenType.T_MAIN) {
                     if (primeSeen) {
                         throw errors.invalidFunction("Multiple prime functions found", name);
@@ -262,7 +263,7 @@ public class Parser {
                 }
             } else {
                 declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
-                parseVarDeclare(name, isConstant);
+                leaves.add(parseVarDeclare(name, isConstant));
             }
         }
         if (!primeSeen) {
@@ -271,11 +272,11 @@ public class Parser {
             System.out.println("Parsing completed successfuly. HELLOHELLOHELLO");
             errors.showSuccess();
         }
-
+        rootAST = new TreeNode (GrammarType.PROGRAM, null, leaves, null);
     }
 
     // <import> ::= T_INCLUDE T_QUOTATION <identifier> T_QUOTATION
-    private void parseImport() {
+    private TreeNode parseImport() {
         // Except the format of an include, treated as an identifier
         expectImport(TokenType.T_INCLUDE);
         expectImport(TokenType.T_QUOTATION);
@@ -290,6 +291,7 @@ public class Parser {
         //
         expectImport(TokenType.T_QUOTATION);
         includes.add(include);
+        return new TreeNode(GrammarType.IMPORT, name, new ArrayList<>(), null);
     }
 
     private Token expectImport(TokenType type) {
@@ -715,22 +717,26 @@ public class Parser {
     // <struct> ::= T_STRUCT <identifier> T_OPEN_BRACKET <field_list> T_CLOSE_BRACKET
     // <field_list> ::= <field> <field_list> | ε
     // <field> ::= <type> <identifier> T_SEMICOLON
-    private void parseStruct() {
+    private TreeNode parseStruct() {
         List<TreeNode> leaves = new ArrayList<>();
 
-        expect(TokenType.T_STRUCT, "LARP");
-        expect(TokenType.T_IDENTIFIER, "a struct name");
+        Token struct = expect(TokenType.T_STRUCT, "LARP");
+        Token name = expect(TokenType.T_IDENTIFIER, "a struct name");
+        declareSymbol(name, struct, SymbolKind.FUNCTION, false); // maybe add STRUCT as its own symbol kind here
         expect(TokenType.T_OPEN_BRACKET, "six");
 
         // keep reading field list while next token starts a type
         while (isTypeStart()) {
-            parseType();
-            expect(TokenType.T_IDENTIFIER, "a field name");
+            boolean isConstant = checkType(TokenType.T_CONSTANT);
+            Token type = parseType();
+            Token var = expect(TokenType.T_IDENTIFIER, "a field name");
+            declareSymbol(var, type, SymbolKind.VARIABLE, isConstant);
+            leaves.add(new TreeNode (GrammarType.VAR_DECLARE, var, new ArrayList<>(),type.getDatatype()));
             expect(TokenType.T_SEMICOLON, "slay");
         }
 
         expect(TokenType.T_CLOSE_BRACKET, "seven");
-
+        return new TreeNode(GrammarType.STRUCT, name, leaves, null);
     }
 
     // <parameters> ::= <parameter> <more_parameters> | ε
