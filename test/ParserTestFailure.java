@@ -61,7 +61,7 @@ public class ParserTestFailure {
         assertSnippetError("unknown-library", ErrorKind.INVALID_IMPORT);
     }
 
-    @Test
+    @Test 
     void scopeIssuesSnippet() throws IOException {
         assertSnippetError("scope-issues", ErrorKind.UNRECOGNIZED_VARIABLE);
     }

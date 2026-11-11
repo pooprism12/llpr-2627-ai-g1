@@ -36,7 +36,6 @@ public class DFATable {
     private final List<TokenType> accept = new ArrayList<>();        // token of each state (null = not final)
 
     // temporal hashFunction
-    // TODO: review with matt
     static int hashFunction(int symbol, int state) {
         long hash = (long) state + ((long) symbol << 6) + ((long) symbol << 16) - symbol;
         return (int) (hash % TABLE_SIZE);
