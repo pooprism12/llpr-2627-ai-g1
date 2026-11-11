@@ -300,12 +300,14 @@ public class Parser {
     }
 
     // <while-statement> ::= T_WHILE (<condition-list>) <block>
-    private void parseWhile() {
+    private TreeNode parseWhile() {
+        List<TreeNode> leaves = new ArrayList<>();
         expect(TokenType.T_WHILE, "cooking");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
-        parseConditionList();
+        leaves.add(parseConditionList());
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-        parseBlock();
+        leaves.add(parseBlock());
+        return new TreeNode(GrammarType.WHILE, null, leaves, null);
     }
 
     // <for-statement> ::= T_FOR <identifier> <integer> T_TO <identifier> <block>
@@ -409,10 +411,10 @@ public class Parser {
 
     // <block> ::= T_OPEN_BRACKET <statement> T_CLOSE_BRACKET
     // Every block opens its own scope in the symbol table
-    private void parseBlock() {
+    private TreeNode parseBlock() {
         symbols.enterScope();
         try {
-            parseBlockBody();
+            return parseBlockBody();
         } finally {
             symbols.exitScope();
         }
@@ -424,49 +426,44 @@ public class Parser {
     @parameters: None
     @return: None
      */
-    private void parseBlockBody() {
+    private TreeNode parseBlockBody() {
+        List<TreeNode> leaves = new ArrayList<>();
         expect(TokenType.T_OPEN_BRACKET, "six");
         while (!checkType(TokenType.T_CLOSE_BRACKET)) {
             if (checkType(TokenType.T_EOF)) {
                 throw errors.unexpectedToken(TokenType.T_CLOSE_BRACKET, current());
             }
-            parseStatement();
+            leaves.add(parseStatement());
         }
         expect(TokenType.T_CLOSE_BRACKET, "seven");
+        return new TreeNode(GrammarType.BLOCK, null, leaves, null);
     }
 
     // <statement> ::= <variable-declaration> | <assignment> | <if-statement>
     //               | <while-statement> | <for-statement>
     //               | <return-statement> | <print-statement>
-    private void parseStatement() {
+    private TreeNode parseStatement() {
         if (isTypeStart()) {
             boolean isConstant = checkType(TokenType.T_CONSTANT);
             Token type = parseType();
             Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
             declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
-            parseVarDeclare(name, isConstant);
-            return;
+            return parseVarDeclare(name, isConstant);
         }
 
         switch (current().getDatatype()) {
             case T_IDENTIFIER:
-                parseAssignment();
-                break;
+                return parseAssignment();
             case T_IF:
-                parseIf();
-                break;
+                return parseIf();
             case T_WHILE:
-                parseWhile();
-                break;
+                return parseWhile();
             case T_FOR:
-                parseFor();
-                break;
+                return parseFor();
             case T_RETURN:
-                parseReturn();
-                break;
+                return parseReturn();
             case T_PRINT:
-                parsePrint();
-                break;
+                return parsePrint();
             default:
                 throw errors.invalidDeclaration("Expected a statement", current());
         }
@@ -491,32 +488,39 @@ public class Parser {
     }
 
     // <if-statement> ::= T_IF (<condition-list>) <block> <else-if_list> <else>
-    private void parseIf() {
+    private TreeNode parseIf() {
+        List<TreeNode> leaves_if = new ArrayList<>();
         expect(TokenType.T_IF, "tung");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
-        parseConditionList();
+        leaves_if.add(parseConditionList());
         expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-        parseBlock();
+        leaves_if.add(parseBlock());
 
         // <else-if_list> ::= <else-if> <else-if_plus>
         // <else-if_plus> ::= <else-if_list> | ε
         // <else-if> ::= T_ELSE_IF (<condition-list>) <block>
-        while(match(TokenType.T_ELIF)) {
+        while(checkType(TokenType.T_ELIF)) {
+            List<TreeNode> leaves_elif = new ArrayList<>();
             expect(TokenType.T_ELIF, "tungtung");
             expect(TokenType.T_OPEN_PARENTHESIS, "four");
-            parseConditionList();
+            leaves_elif.add(parseConditionList());
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
-            parseBlock();
+            leaves_elif.add(parseBlock());
+            leaves_if.add(new TreeNode(GrammarType.ELIF_STATEMENT, null, leaves_elif, null));
         }
 
         // <else> ::= T_ELSE <block>
         // req: every tung must end with sahur (if must end with else) therefore no need for a condition
         expect(TokenType.T_ELSE, "sahur");
-        parseBlock();
+        List<TreeNode> leaves_else = new ArrayList<>();
+        leaves_else.add(parseBlock());
+        leaves_if.add(new TreeNode(GrammarType.ELSE_STATEMENT, null, leaves_else, null));
+        return new TreeNode(GrammarType.IF_STATEMENT, null, leaves_if, null);
     }
 
     // In a backrooms function it can also be "serving slay" (without a value)
-    private void parseReturn() {
+    private TreeNode parseReturn() {
+        List<TreeNode> leaves = new ArrayList<>();
         Token serving = expect(TokenType.T_RETURN, "serving");
         if (checkType(TokenType.T_SEMICOLON)) {
             // serving without a value: only allowed in backrooms functions
@@ -524,16 +528,19 @@ public class Parser {
                 throw errors.typeMismatch(currentFunctionType, TokenType.T_VOID, serving);
             }
         } else {
-            TokenType valueType = parseExpression();
+            TreeNode value = parseExpression();
+            leaves.add(value);
             if (currentFunctionType == TokenType.T_VOID) {
                 throw errors.invalidFunction("A backrooms function cannot serve a value", serving);
             }
-            if (valueType != currentFunctionType) {
-                throw errors.typeMismatch(currentFunctionType, valueType, serving);
+            if (value.getDataType() != currentFunctionType) {
+                throw errors.typeMismatch(currentFunctionType, value.getDataType(), serving);
             }
         }
         servingSeen = true;
         expect(TokenType.T_SEMICOLON, "slay");
+
+        return new TreeNode (GrammarType.RETURN, serving, leaves, currentFunctionType);
     }
 
     // <print-statement> ::= T_PRINT <expression> T_SEMICOLON

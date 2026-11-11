@@ -6,7 +6,6 @@ public enum GrammarType {
     PROGRAM,
     WHILE,
     FOR,
-    CONDITION,
     BLOCK,
     STATEMENT,
     ASSIGNMENT,
