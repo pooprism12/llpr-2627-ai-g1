@@ -508,10 +508,8 @@ public class Parser {
 
     // <print-statement> ::= T_PRINT <expression> T_SEMICOLON
     private void parsePrint() {
-        int typePercentage = 0;
 
         expect(TokenType.T_PRINT, "yap");
-        expect(TokenType.T_OPEN_PARENTHESIS, "(");
         expect(TokenType.T_QUOTATION, "$");
         expect(TokenType.T_STRING, "string");
         if (expect(TokenType.T_COLON, "ate") != null) {
@@ -530,7 +528,6 @@ public class Parser {
         expect(TokenType.T_QUOTATION, "$");
         expect(TokenType.T_COMMA, ",");
         expect(TokenType.T_IDENTIFIER, "ID"); // ...
-        expect(TokenType.T_CLOSED_PARENTHESIS, ")");
         expect(TokenType.T_SEMICOLON, "slay");
     }
 
