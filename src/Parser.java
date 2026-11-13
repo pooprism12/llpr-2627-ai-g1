@@ -316,14 +316,14 @@ public class Parser {
         return new TreeNode(GrammarType.WHILE, null, leaves, null);
     }
 
-    // <for-statement> ::= T_FOR <identifier> <integer> T_TO <identifier> <block>
+    // <for-statement> ::= T_FOR <identifier> T_TO <integer> <block>
     private TreeNode parseFor() {
         expect(TokenType.T_FOR, "farming");
-        expect(TokenType.T_OPEN_PARENTHESIS, "four");
-        parseAssignment();
-        parseConditionList();
-        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
+        Token identifier = expect(TokenType.T_IDENTIFIER, "an identifier");
+        expect(TokenType.T_TO, "to");
+        expect(TokenType.T_INT_LIT, "an integer");
         parseBlock();
+        return new TreeNode(GrammarType.FOR, null, new ArrayList<>(), null);
     }
 
 
