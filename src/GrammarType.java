@@ -27,5 +27,6 @@ public enum GrammarType {
     VAR_USED,
     VALUE,
     ARRAY_ACCESS,           // nums-i - one element, leaf is the index
-    ARRAY_USED              // nums - whole array
+    ARRAY_USED,              // nums - whole array
+    ARRAY_ASSIGNMENT        // leaves become [index, value]
 }

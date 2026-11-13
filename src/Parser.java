@@ -127,12 +127,15 @@ public class Parser {
         isConstant: Whether it was declared with "locked" (boolean)
     @return: None
      */
-    private void declareSymbol(Token name, Token type, SymbolKind kind, boolean isConstant) {
+    private Symbol declareSymbol(Token name, Token type, SymbolKind kind, boolean isConstant) {
         errors.validateIdentifier(name);
         Symbol symbol = new Symbol(name.getValue(), type.getDatatype(), kind, isConstant, name);
+
         if (!symbols.declare(symbol)) {
             throw errors.duplicateDeclaration(name);
         }
+
+        return symbol;
     }
 
     /*
@@ -262,7 +265,8 @@ public class Parser {
                     primeSeen = true;
                 }
             } else {
-                declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
+                Symbol symbol = declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
+                parseArraySuffix(symbol);
                 leaves.add(parseVarDeclare(name, isConstant));
             }
         }
@@ -313,7 +317,7 @@ public class Parser {
     }
 
     // <for-statement> ::= T_FOR <identifier> <integer> T_TO <identifier> <block>
-    private void parseFor() {
+    private TreeNode parseFor() {
         expect(TokenType.T_FOR, "farming");
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         parseAssignment();
@@ -449,7 +453,8 @@ public class Parser {
             boolean isConstant = checkType(TokenType.T_CONSTANT);
             Token type = parseType();
             Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
-            declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
+            Symbol symbol = declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
+            parseArraySuffix(symbol);
             return parseVarDeclare(name, isConstant);
         }
 
@@ -474,11 +479,19 @@ public class Parser {
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
     private TreeNode parseAssignment() {
         List<TreeNode> leaves = new ArrayList<>();
-        Token name = expect(TokenType.T_IDENTIFIER, "a variable name"); // placeholder
+        Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
         Symbol variable = lookupVariable(name);
         // A locked variable keeps the value it was declared with
         if (variable.isConstant()) {
             throw errors.invalidConstant("Cannot assign a value to the constant '" + name.getValue() + "'", name);
+        }
+
+        GrammarType grammarType = GrammarType.ASSIGNMENT;
+        if (checkType(TokenType.T_ARRAY)) {
+            leaves.add(parseIndex(name, variable));
+            grammarType = GrammarType.ARRAY_ASSIGNMENT;
+        } else if (variable.isArray()) {
+            throw errors.invalidDeclaration("Cannot assign a whole array, use ~ to assign one element", name);
         }
         expect(TokenType.T_EQUAL, "homo");
         TreeNode value = parseExpression();
@@ -486,7 +499,17 @@ public class Parser {
 
         checkAssignment(variable, value.getDataType(), name);
         expect(TokenType.T_SEMICOLON, "slay");
-        return new TreeNode(GrammarType.ASSIGNMENT, name, leaves, variable.getType());
+        return new TreeNode(grammarType, name, leaves, variable.getType());
+    }
+
+
+    // <array-suffix> ::= T_ARRAY <array-size> | ε
+    // <array-size>  ::= T_INT_LIT | ε
+    private void parseArraySuffix(Symbol symbol) {
+        if (match(TokenType.T_ARRAY)) {
+            symbol.setArray(true);
+            match(TokenType.T_INT_LIT);
+        }
     }
 
     // <if-statement> ::= T_IF (<condition-list>) <block> <else-if_list> <else>
@@ -548,13 +571,11 @@ public class Parser {
     // <print-statement> ::= T_PRINT ( <print-text> <print-items> ) T_SEMICOLON
     // <print-items> ::= T_COMMA <print-item> <print-items> | ε
     private TreeNode parsePrint() {
-
         List<TreeNode> leaves = new ArrayList<>();
-
         Token yap = expect(TokenType.T_PRINT, "yap");
 
         leaves.add(parsePrintText());
-        while(checkType(TokenType.T_COMMA)) {
+        while(match(TokenType.T_COMMA)) {
             leaves.add(parsePrintItem());
         }
 
@@ -694,18 +715,9 @@ public class Parser {
             Symbol variable = lookupVariable(name);
 
             // <identifier> ::= T_SQUARE <index-value> : one element of an array
-            if (checkType(TokenType.T_SQUARE)) {
-                Token square = advance();
-                // isArray checks if its an array - put this mf function in the Symbol class
-                if (!variable.isArray()) {
-                    throw errors.invalidDeclaration("'" + name.getValue() + "' is not an array", name);
-                }
-                TreeNode index = parseIndexValue();
-                if (index.getDataType() != TokenType.T_INT) {
-                    throw errors.typeMismatch(TokenType.T_INT, index.getDataType(), square);
-                }
+            if (checkType(TokenType.T_ARRAY)) {
                 List<TreeNode> leaves = new ArrayList<>();
-                leaves.add(index);
+                leaves.add(parseIndex(name, variable));
                 return new TreeNode(GrammarType.ARRAY_ACCESS, name, leaves, variable.getType());
             }
 
@@ -743,6 +755,20 @@ public class Parser {
             return index;
         }
         throw errors.invalidDeclaration("Expected a number, variable or four...twenty after ~", current());
+    }
+
+    // <index> ::= T_ARRAY <index-value> | ε
+    private TreeNode parseIndex(Token name, Symbol variable) {
+        Token array = expect(TokenType.T_ARRAY, "~");
+        if (!variable.isArray()) {
+            throw errors.invalidDeclaration("'" + name.getValue() + "' is not an array", name);
+        }
+        TreeNode index = parseIndexValue();
+
+        if (index.getDataType() != TokenType.T_INT) {
+            throw errors.typeMismatch(TokenType.T_INT, index.getDataType(), array);
+        }
+        return index;
     }
 
     // <function-list> ::= <function> <function_plus> | ε
@@ -821,7 +847,12 @@ public class Parser {
         boolean isConstant = checkType(TokenType.T_CONSTANT);
         Token type = parseType();
         Token name = expect(TokenType.T_IDENTIFIER, "a parameter name");
-        declareSymbol(name, type, SymbolKind.PARAMETER, isConstant);
+        Symbol symbol = declareSymbol(name, type, SymbolKind.PARAMETER, isConstant);
+
+        if (match(TokenType.T_SQUARE)) {
+            symbol.setArray(true);
+        }
+
         return new TreeNode(GrammarType.PARAM, name, new ArrayList<>(), type.getDatatype());
     }
 
