@@ -8,7 +8,6 @@ public enum GrammarType {
     WHILE,
     FOR,
     BLOCK,
-    STATEMENT,
     ASSIGNMENT,
     IF_STATEMENT,
     ELIF_STATEMENT,
