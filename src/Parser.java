@@ -849,7 +849,7 @@ public class Parser {
         Token name = expect(TokenType.T_IDENTIFIER, "a parameter name");
         Symbol symbol = declareSymbol(name, type, SymbolKind.PARAMETER, isConstant);
 
-        if (match(TokenType.T_SQUARE)) {
+        if (match(TokenType.T_ARRAY)) {
             symbol.setArray(true);
         }
 
