@@ -319,9 +319,9 @@ public class Parser {
     // <for-statement> ::= T_FOR <identifier> T_TO <integer> <block>
     private TreeNode parseFor() {
         expect(TokenType.T_FOR, "farming");
-        Token identifier = expect(TokenType.T_IDENTIFIER, "an identifier");
+        expect(TokenType.T_IDENTIFIER, "identifier");
         expect(TokenType.T_TO, "to");
-        expect(TokenType.T_INT_LIT, "an integer");
+        expect(TokenType.T_INT_LIT, "integer");
         parseBlock();
         return new TreeNode(GrammarType.FOR, null, new ArrayList<>(), null);
     }
