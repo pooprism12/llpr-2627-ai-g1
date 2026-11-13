@@ -568,7 +568,14 @@ public class Parser {
             return parsePrintText();
         }
 
-        return parseExpression();
+        Token start = current();
+        TreeNode value = parseExpression();
+
+        if (value.getGrammarType() == GrammarType.ARRAY_USED && value.getDataType() != TokenType.T_CHAR) {
+            throw errors.invalidDeclaration("Only yeet arrays can be printed whole, use ~ to print one element", start);
+        }
+
+        return value;
     }
 
     // <print-text> ::= T_QUOTATION <text> T_QUOTATION
@@ -683,8 +690,29 @@ public class Parser {
         }
 
         if (checkType(TokenType.T_IDENTIFIER)) {
-            Symbol variable = lookupVariable(advance());
-            return new TreeNode(GrammarType.VAR_USED, curr_token, new ArrayList<>(), variable.getType());
+            Token name = advance();
+            Symbol variable = lookupVariable(name);
+
+            // <identifier> ::= T_SQUARE <index-value> : one element of an array
+            if (checkType(TokenType.T_SQUARE)) {
+                Token square = advance();
+                // isArray checks if its an array - put this mf function in the Symbol class
+                if (!variable.isArray()) {
+                    throw errors.invalidDeclaration("'" + name.getValue() + "' is not an array", name);
+                }
+                TreeNode index = parseIndexValue();
+                if (index.getDataType() != TokenType.T_INT) {
+                    throw errors.typeMismatch(TokenType.T_INT, index.getDataType(), square);
+                }
+                List<TreeNode> leaves = new ArrayList<>();
+                leaves.add(index);
+                return new TreeNode(GrammarType.ARRAY_ACCESS, name, leaves, variable.getType());
+            }
+
+            if (variable.isArray()) {
+                return new TreeNode(GrammarType.ARRAY_USED, name, new ArrayList<>(), variable.getType());
+            }
+            return new TreeNode(GrammarType.VAR_USED, name, new ArrayList<>(), variable.getType());
         }
 
         if (match(TokenType.T_OPEN_PARENTHESIS)) {
@@ -697,6 +725,26 @@ public class Parser {
                 "Expected a number, variable, or an expression enclosed in parentheses",
                 current());
     }
+
+    // <index-value> ::= T_INT_LIT
+    //                 | <identifier> <index>
+    //                 | T_OPEN_PARENTHESIS <expression> T_CLOSED_PARENTHESIS
+    private TreeNode parseIndexValue() {
+        Token curr_token = current();
+        if (match(TokenType.T_INT_LIT)) {
+            return new TreeNode(GrammarType.VALUE, curr_token, new ArrayList<>(), TokenType.T_INT);
+        }
+        if (checkType(TokenType.T_IDENTIFIER) || checkType(TokenType.T_OPEN_PARENTHESIS)) {
+            // parseFactor already handles <identifier> <index> and four <expression> twenty
+            TreeNode index = parseFactor();
+            if (index.getGrammarType() == GrammarType.ARRAY_USED) {
+                throw errors.invalidDeclaration("A whole array cannot be used as an index", curr_token);
+            }
+            return index;
+        }
+        throw errors.invalidDeclaration("Expected a number, variable or four...twenty after ~", current());
+    }
+
     // <function-list> ::= <function> <function_plus> | ε
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>

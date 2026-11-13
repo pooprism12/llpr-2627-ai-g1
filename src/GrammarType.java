@@ -25,5 +25,7 @@ public enum GrammarType {
     PARAM,
     LOGIC_OPS,
     VAR_USED,
-    VALUE
+    VALUE,
+    ARRAY_ACCESS,           // nums-i - one element, leaf is the index
+    ARRAY_USED              // nums - whole array
 }
