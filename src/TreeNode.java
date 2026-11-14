@@ -30,4 +30,9 @@ public class TreeNode {
     public GrammarType getGrammarType() {
         return this.type;
     }
+
+    public List<TreeNode> getLeaves() {
+        return this.leaves;
+    }
+
 }

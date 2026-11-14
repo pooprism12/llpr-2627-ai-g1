@@ -15,6 +15,7 @@ public enum GrammarType {
     ELSE_STATEMENT,
     RETURN,
     PRINT,
+    TEXT,                   // literal array of chars
     VAR_DECLARE,
     EXPRESSION,
     TERM,
@@ -24,9 +25,11 @@ public enum GrammarType {
     PARAMS,
     PARAM,
     LOGIC_OPS,
+    CONDITION,
     VAR_USED,
     VALUE,
     ARRAY_ACCESS,           // nums-i - one element, leaf is the index
     ARRAY_USED,              // nums - whole array
-    ARRAY_ASSIGNMENT        // leaves become [index, value]
+    ARRAY_ASSIGNMENT,        // leaves become [index, value]
+    ARRAY_DECLARE
 }

@@ -305,6 +305,13 @@ public class Parser {
         throw errors.invalidImport("Expected token of type " + type, current());
     }
 
+    // reject a whole array where only a single value is needed
+    private void rejectWholeArray(TreeNode node, Token error) {
+        if (node.getGrammarType() == GrammarType.ARRAY_USED) {
+            throw errors.invalidDeclaration("A whole array cannot be used here. Use ~ to pick one element", error);
+        }
+    }
+
     // <while-statement> ::= T_WHILE (<condition-list>) <block>
     private TreeNode parseWhile() {
         List<TreeNode> leaves = new ArrayList<>();
@@ -318,12 +325,24 @@ public class Parser {
 
     // <for-statement> ::= T_FOR <identifier> T_TO <integer> <block>
     private TreeNode parseFor() {
+        List<TreeNode> leaves = new ArrayList<>();
         expect(TokenType.T_FOR, "farming");
-        expect(TokenType.T_IDENTIFIER, "identifier");
+        Token name =  expect(TokenType.T_IDENTIFIER, "identifier");
+
+        // check if counter is declared
+        Symbol counter = lookupVariable(name);
+        if (counter.getType() != TokenType.T_INT || counter.isArray() || counter.isConstant()) {
+            throw errors.invalidDeclaration("Counter of farming loop must be an aura variable", name);
+        }
         expect(TokenType.T_TO, "to");
-        expect(TokenType.T_INT_LIT, "integer");
-        parseBlock();
-        return new TreeNode(GrammarType.FOR, null, new ArrayList<>(), null);
+        Token limit = expect(TokenType.T_INT_LIT, "integer");
+
+        // leaves : counter, limit, block
+        leaves.add(new TreeNode(GrammarType.VAR_USED, name, new ArrayList<>(), TokenType.T_INT));
+        leaves.add(new TreeNode(GrammarType.VALUE, limit, new ArrayList<>(), TokenType.T_INT));
+        leaves.add(parseBlock());
+
+        return new TreeNode(GrammarType.FOR, null, leaves, null);
     }
 
 
@@ -387,6 +406,8 @@ public class Parser {
             throw errors.invalidDeclaration("Expected a comparison operator", current());
         }
         TreeNode right = parseExpression();
+        rejectWholeArray(curr_tree, operator);
+        rejectWholeArray(right, operator);
         checkComparison(curr_tree.getDataType(), right.getDataType(), operator);
 
         TreeNode subtree = createSubTree(operator, right, TokenType.T_BOOLEAN ,curr_tree, GrammarType.CONDITION);
@@ -495,6 +516,7 @@ public class Parser {
         }
         expect(TokenType.T_EQUAL, "homo");
         TreeNode value = parseExpression();
+        rejectWholeArray(value, name);
         leaves.add(value);
 
         checkAssignment(variable, value.getDataType(), name);
@@ -508,7 +530,10 @@ public class Parser {
     private void parseArraySuffix(Symbol symbol) {
         if (match(TokenType.T_ARRAY)) {
             symbol.setArray(true);
-            match(TokenType.T_INT_LIT);
+            if (checkType(TokenType.T_INT_LIT)) {
+                Token size = advance();
+                symbol.setArraySize(Integer.parseInt(size.getValue()));
+            }
         }
     }
 
@@ -554,6 +579,7 @@ public class Parser {
             }
         } else {
             TreeNode value = parseExpression();
+            rejectWholeArray(value, serving);
             leaves.add(value);
             if (currentFunctionType == TokenType.T_VOID) {
                 throw errors.invalidFunction("A backrooms function cannot serve a value", serving);
@@ -606,10 +632,10 @@ public class Parser {
         expect(TokenType.T_QUOTATION, "$");
         while (checkType(TokenType.T_STRING)) {
             Token text = advance();
-            leaves.add(new TreeNode(GrammarType.VALUE, text, new ArrayList<>(), TokenType.T_STRING));
+            leaves.add(new TreeNode(GrammarType.VALUE, text, new ArrayList<>(), TokenType.T_CHAR));
         }
         expect(TokenType.T_QUOTATION, "$");
-        return new TreeNode(GrammarType.TEXT, null, leaves, TokenType.T_STRING);
+        return new TreeNode(GrammarType.TEXT, null, leaves, TokenType.T_CHAR);
     }
 
     // <type> ::= T_INT | T_CONSTANT T_INT
@@ -624,29 +650,72 @@ public class Parser {
         return advance();
     }
 
-    // <variable-declaration> ::= <type> <identifier> T_SEMICOLON
-    //      | <type> <identifier> T_EQUAL <expression> T_SEMICOLON
-    //
-    // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
+    // <variable-declaration> ::= <type> <identifier> <array-suffix> T_SEMICOLON
+    //      | <type> <identifier> <array-suffix> T_EQUAL <init-value> T_SEMICOLON
+    // <init-value> ::= <expression> | <print-text>
     private TreeNode parseVarDeclare(Token name, boolean isConstant) {
         List<TreeNode> leaves = new ArrayList<>();
+
+        // if variable is declared just before, so it is in the current scope
+        Symbol variable = symbols.lookup(name.getValue());
+        TreeNode value = null;
+
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
-            TreeNode value = parseExpression();
-            leaves.add(value);
-            // The variable was declared just before, so it is in the current scope
-            checkAssignment(symbols.lookup(name.getValue()), value.getDataType(), name);
-
+            if (checkType(TokenType.T_QUOTATION)) {
+                if (!variable.isArray() || variable.getType() != TokenType.T_CHAR) {
+                    throw errors.invalidDeclaration("Text can only be stored in a yeet array", name);
+                }
+                value = parsePrintText();
+                int length = textLength(value);
+                if (variable.getArraySize() == -1) {
+                    variable.setArraySize(length);
+                } else if (length > variable.getArraySize()) {
+                    throw errors.invalidDeclaration("The text does not fit in '" + name.getValue() + "'", name);
+                }
+            } else {
+                value = parseExpression();
+                rejectWholeArray(value, name);
+                checkAssignment(variable, value.getDataType(), name);
+            }
         } else if (isConstant) {
-            // A locked variable cannot be assigned later, so it must get its value here
             throw errors.invalidConstant("The constant '" + name.getValue() + "' must be initialized", name);
         }
         expect(TokenType.T_SEMICOLON, "slay");
 
-        return new TreeNode(GrammarType.VAR_DECLARE, name, leaves, lookupVariable(name).getType());
+        if (!variable.isArray()) {
+            if (value != null) {
+                leaves.add(value);
+            }
+            return new TreeNode(GrammarType.VAR_DECLARE, name, leaves, variable.getType());
+        }
+
+        if (variable.getArraySize() == -1) {
+            throw errors.invalidDeclaration("The array '" + name.getValue() + "' needs a size", name);
+        }
+
+        Token size = new Token(TokenType.T_INT_LIT, String.valueOf(variable.getArraySize()));
+        leaves.add(new TreeNode(GrammarType.VALUE, size, new ArrayList<>(), TokenType.T_INT));
+
+        if (value != null) {
+            leaves.add(value);
+        }
+
+        return new TreeNode(GrammarType.ARRAY_DECLARE, name, leaves, variable.getType());
     }
 
+    private int textLength(TreeNode text) {
+        int length = 0;
+        for (TreeNode word : text.getLeaves()) {
+            length += word.getTokenValue().getValue().length();
+        }
 
+        if (text.getLeaves().size() > 1) {
+            length += text.getLeaves().size() - 1;
+        }
+
+        return length;
+    }
 
     // <expression> ::= <term> <expression_list>
     // <expression_list> ::= T_PLUS <term> <expression_list>
@@ -659,6 +728,9 @@ public class Parser {
         while (checkType(TokenType.T_PLUS) || checkType(TokenType.T_MINUS) ) {
             Token operator = advance();
             TreeNode right = parseTerm();
+
+            rejectWholeArray(right, operator);
+            rejectWholeArray(curr_tree, operator);
             TokenType check = checkArithmetic(curr_tree.getDataType(), right.getDataType(), operator);
 
             // new tree created from the new terms
@@ -681,6 +753,9 @@ public class Parser {
         while (checkType(TokenType.T_STAR) || checkType(TokenType.T_SLASH) || checkType(TokenType.T_PERCENT) ) {
             Token operator = advance();
             TreeNode right = parseFactor();
+
+            rejectWholeArray(curr_tree, operator);
+            rejectWholeArray(right, operator);
             TokenType check = checkArithmetic(curr_tree.getDataType(), right.getDataType(), operator);
 
             // new tree created from the new terms
@@ -791,7 +866,7 @@ public class Parser {
             if (currentFunctionType != TokenType.T_VOID && !servingSeen) {
                 throw errors.invalidFunction("The function '" + name.getValue() + "' must serve a value", name);
             }
-            return new TreeNode(GrammarType.FUNCTION_DECLARE, null, leaves, null);
+            return new TreeNode(GrammarType.FUNCTION_DECLARE, name, leaves, type.getDatatype());
         } finally {
             symbols.exitScope();
             currentFunctionType = null;
