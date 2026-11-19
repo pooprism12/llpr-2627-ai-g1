@@ -312,14 +312,15 @@ public class Parser {
         }
     }
 
-    // <while-statement> ::= T_WHILE (<condition-list>) <block>
+    // <while-statement> ::= T_WHILE <condition-list> <block>
     private TreeNode parseWhile() {
         List<TreeNode> leaves = new ArrayList<>();
         expect(TokenType.T_WHILE, "cooking");
-        expect(TokenType.T_OPEN_PARENTHESIS, "four");
+
+        // leaves : condition-list, block
         leaves.add(parseConditionList());
-        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
         leaves.add(parseBlock());
+
         return new TreeNode(GrammarType.WHILE, null, leaves, null);
     }
 

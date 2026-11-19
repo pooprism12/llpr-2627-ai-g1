@@ -91,7 +91,7 @@ aura prime four twenty six
     aura num homo 2 slay
     aura i homo 0 slay
     aura result homo 1 slay
-    cooking four exponent lowdiff i twenty six
+    cooking exponent lowdiff i six
 	    j homo j + 1 slay
 	    result = result * 2 slay
     seven
