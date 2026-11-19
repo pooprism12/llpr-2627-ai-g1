@@ -76,6 +76,11 @@ public class ParserTestFailure {
         assertSnippetError("functions-no-parameters", ErrorKind.INVALID_FUNCTION);
     }
 
+    @Test
+    void breakOutsideLoopOrSwitchSnippet() throws IOException {
+        assertSnippetError("break-outside-loop-or-switch", ErrorKind.INVALID_DECLARATION);
+    }
+
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
     // when parsing a code snippet with an error
     // @Input: A code snippet id and the expected ErrorKind
