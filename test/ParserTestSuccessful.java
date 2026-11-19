@@ -72,6 +72,11 @@ public class ParserTestSuccessful {
         assertSnippetDoesNotThrow("valid-cases1");
     }
 
+    @Test
+    void switchAndStructSnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("switch-and-struct");
+    }
+
 
     // @Objective: Test that the parser does not throw any exceptions when parsing a valid code snippet
     // @Input: A code snippet id

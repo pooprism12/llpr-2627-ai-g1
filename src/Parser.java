@@ -7,13 +7,19 @@ public class Parser {
     // Final to make it a constant
     private final List<Token> tokens;
     private final List<Includes> includes = new ArrayList<>();
+    // Use a map to store the defined constants, so that they can be used in the code O(1)
+    private final Map<String, TreeNode> definitions = new HashMap<>();
+    // Error handler to throw errors when the parser finds an error in the code
     private final ParserErrorHandler errors = new ParserErrorHandler();
+    // Symbol table to store the variables and functions declared in the code, so that they can be used in the code O(1)
     private final SymbolTable symbols = new SymbolTable();
     private TreeNode rootAST;
 
     // Information about the function that is being parsed, used to check the serving statements
     private TokenType currentFunctionType = null;   // Return type of the current function (null = outside a function)
     private boolean servingSeen = false;            // Whether the current function has a serving statement
+    private int loopDepth = 0;                      // Counter to keep track of the depth of nested loops (while and for) to check if break statements are valid
+    private int switchDepth = 0;                    // Counter to keep track of the depth of nested switch statements to check if break statements are valid
 
     private String line;
     private Scanner scan;
@@ -129,6 +135,9 @@ public class Parser {
      */
     private Symbol declareSymbol(Token name, Token type, SymbolKind kind, boolean isConstant) {
         errors.validateIdentifier(name);
+        if (definitions.containsKey(name.getValue())) {
+            throw errors.duplicateDeclaration(name);
+        }
         Symbol symbol = new Symbol(name.getValue(), type.getDatatype(), kind, isConstant, name);
 
         if (!symbols.declare(symbol)) {
@@ -146,6 +155,9 @@ public class Parser {
     @return: The symbol of the variable or parameter (Symbol)
      */
     private Symbol lookupVariable(Token name) {
+        if (definitions.containsKey(name.getValue())) {
+            throw errors.invalidConstant("'" + name.getValue() + "' is a defined constant, not a variable", name);
+        }
         Symbol symbol = symbols.lookup(name.getValue());
         if (symbol == null) {
             throw errors.unrecognizedVariable(name);
@@ -225,8 +237,6 @@ public class Parser {
         while (checkType(TokenType.T_INCLUDE)) {
             leaves.add(parseImport());
         }
-        // TODO: the struct has to be parsed differently
-
         // Global variables and functions both begin with <type> <ID>
         // So only difference is the token after the ID
         // If it is a semicolon, then it is a global variable, if it is an open parenthesis, then it is a function
@@ -234,8 +244,13 @@ public class Parser {
         boolean primeSeen = false;
 
         while(!checkType(TokenType.T_EOF)) {
+            if (checkType(TokenType.T_DEFINE)) {
+                leaves.add(parseDefine());
+                continue;
+            }
             if (checkType(TokenType.T_STRUCT)) {
-                throw errors.invalidStruct("Invalid or unsupported struct declaration", current());
+                leaves.add(parseStruct());
+                continue;
             }
             if (!isTypeStart()) {
                 throw errors.invalidDeclaration(
@@ -305,6 +320,60 @@ public class Parser {
         throw errors.invalidImport("Expected token of type " + type, current());
     }
 
+    // <define> ::= T_DEFINE T_IDENTIFIER <literal>
+    private TreeNode parseDefine() {
+        // Only defines in the global scope are allowed, otherwise throw an error
+        if (!symbols.isGlobalScope()) {
+            throw errors.invalidDeclaration("Definitions are only allowed at the top level", current());
+        }
+        Token define = expect(TokenType.T_DEFINE, "delulu");
+        // In this case, not necessarily uppercase,
+        // but it is a defined constant, so it is not allowed to be declared as a variable or function
+        Token name = expect(TokenType.T_IDENTIFIER, "identifier");
+        if (definitions.containsKey(name.getValue()) || symbols.lookup(name.getValue()) != null) {
+            throw errors.duplicateDeclaration(name);
+        }
+
+        // The value of the defined constant must be a literal, so it is parsed as a literal
+        TreeNode value = parseLiteral();
+        definitions.put(name.getValue(), value);
+        List<TreeNode> leaves = new ArrayList<>();
+        leaves.add(value);
+        return new TreeNode(GrammarType.DEFINE, define, leaves, value.getDataType());
+    }
+
+    // <literal> ::= T_INT_LIT | T_FLOAT_LIT | T_TRUE | T_FALSE | T_QUOTATION T_STRING T_QUOTATION
+    private TreeNode parseLiteral() {
+        Token value = current();
+        TokenType type = value.getDatatype();
+        if (type == TokenType.T_QUOTATION) {
+            advance();
+            value = expect(TokenType.T_CHAR, "character");
+            if (value.getValue().length() != 1) {
+                throw errors.invalidDeclaration("A char literal must contain exactly one character", value);
+            }
+            expect(TokenType.T_QUOTATION, "$");
+            return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), TokenType.T_CHAR);
+        }
+        // Now check the other literal types
+        if (type == TokenType.T_INT_LIT
+                || type == TokenType.T_FLOAT_LIT
+                || type == TokenType.T_TRUE
+                || type == TokenType.T_FALSE) {
+            advance();
+            TokenType dataType;
+            if (type == TokenType.T_TRUE || type == TokenType.T_FALSE) {
+                dataType = TokenType.T_BOOLEAN;
+            } else if (type == TokenType.T_INT_LIT) {
+                dataType = TokenType.T_INT;
+            } else {
+                dataType = TokenType.T_FLOAT;
+            }
+            return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), dataType);
+        }
+        throw errors.invalidDeclaration("Expected a literal value", value);
+    }
+
     // reject a whole array where only a single value is needed
     private void rejectWholeArray(TreeNode node, Token error) {
         if (node.getGrammarType() == GrammarType.ARRAY_USED) {
@@ -319,7 +388,12 @@ public class Parser {
 
         // leaves : condition-list, block
         leaves.add(parseConditionList());
-        leaves.add(parseBlock());
+        loopDepth++;
+        try {
+            leaves.add(parseBlock());
+        } finally {
+            loopDepth--;
+        }
 
         return new TreeNode(GrammarType.WHILE, null, leaves, null);
     }
@@ -341,9 +415,147 @@ public class Parser {
         // leaves : counter, limit, block
         leaves.add(new TreeNode(GrammarType.VAR_USED, name, new ArrayList<>(), TokenType.T_INT));
         leaves.add(new TreeNode(GrammarType.VALUE, limit, new ArrayList<>(), TokenType.T_INT));
-        leaves.add(parseBlock());
+        loopDepth++;
+        try {
+            leaves.add(parseBlock());
+        } finally {
+            loopDepth--;
+        }
 
         return new TreeNode(GrammarType.FOR, null, leaves, null);
+    }
+
+    // <switch-statement> ::= T_SWITCH <expression> T_OPEN_BRACKET <switch-case>+ T_CLOSE_BRACKET
+    // <switch-case> ::= T_CASE <literal> T_COLON <statement>* | T_DEFAULT T_COLON <statement>*
+    private TreeNode parseSwitch() {
+        List<TreeNode> leaves = new ArrayList<>();
+        expect(TokenType.T_SWITCH, "giving");
+        // The expression must be a single value,
+        // not a whole array, and it must be an integer, float, boolean, or char
+        TreeNode selector = parseExpression();
+        // Here it rejects the whole array
+        rejectWholeArray(selector, current());
+        if (selector.getDataType() != TokenType.T_INT
+                && selector.getDataType() != TokenType.T_FLOAT
+                && selector.getDataType() != TokenType.T_BOOLEAN
+                && selector.getDataType() != TokenType.T_CHAR) {
+            throw errors.invalidDeclaration("Switch expression must be an integer, float, boolean, or char", current());
+        }
+        // The selector is the first leaf of the switch statement,
+        // followed by the cases and default
+        leaves.add(selector);
+        expect(TokenType.T_OPEN_BRACKET, "six");
+
+        // The switch statement must have at least one case or default,
+        // and no duplicate case values -> hash because O(1) to check for duplicates
+        Set<String> caseValues = new HashSet<>();
+        boolean defaultSeen = false; // Flag to verify that there is only 1 default
+        int caseCount = 0; // Case counter
+        // This is to keep count of the cases and default statements so that the
+        // break statement can be used inside them
+        switchDepth++;
+        try {
+            while (!checkType(TokenType.T_CLOSE_BRACKET)) {
+                if (checkType(TokenType.T_EOF)) {
+                    throw errors.unexpectedToken(TokenType.T_CLOSE_BRACKET, current());
+                }
+
+                // Case and default each get their own node in the tree
+                if (checkType(TokenType.T_CASE)) {
+                    Token caseToken = advance();
+                    TreeNode value = parseSwitchCaseValue(); // The value of the case must be a literal or a defined constant
+                    if (value.getDataType() != selector.getDataType()) {
+                        throw errors.typeMismatch(selector.getDataType(), value.getDataType(), value.getTokenValue());
+                    }
+                    // Check for duplicate case values, if it is a duplicate, throw an error
+                    String caseKey = value.getDataType() + ":" + value.getTokenValue().getValue();
+                    if (!caseValues.add(caseKey)) {
+                        throw errors.invalidDeclaration("Duplicate switch case value", value.getTokenValue());
+                    }
+                    expect(TokenType.T_COLON, ":");
+
+                    // Add the case value and the body of the case to
+                    // the leaves of the switch statement
+                    List<TreeNode> caseLeaves = new ArrayList<>();
+                    caseLeaves.add(value);
+                    caseLeaves.add(parseSwitchCaseBody());
+                    leaves.add(new TreeNode(GrammarType.CASE, caseToken, caseLeaves, null));
+                    caseCount++; // Increase the case counter for each case statement
+                } else if (checkType(TokenType.T_DEFAULT)) {
+                    Token defaultToken = advance();
+                    if (defaultSeen) {
+                        throw errors.invalidDeclaration("A switch can only have one default case", defaultToken);
+                    }
+                    defaultSeen = true; // Flag it as seen to avoid more than one default
+                    expect(TokenType.T_COLON, ":");
+
+                    List<TreeNode> defaultLeaves = new ArrayList<>();
+                    defaultLeaves.add(parseSwitchCaseBody());
+                    leaves.add(new TreeNode(GrammarType.DEFAULT, defaultToken, defaultLeaves, null));
+                    caseCount++; // Default is also counted as a case
+                } else {
+                    throw errors.invalidDeclaration("Expected a case or default label", current());
+                }
+            }
+            expect(TokenType.T_CLOSE_BRACKET, "seven");
+        } finally {
+            // Decrease the switch depth counter when exiting the switch statement,
+            // regardless of success or failure because the break statement needs
+            // to know whether it is inside a switch or not
+            switchDepth--;
+        }
+
+        if (caseCount == 0) {
+            throw errors.invalidDeclaration("A switch must contain at least one case or default label", current());
+        }
+        return new TreeNode(GrammarType.SWITCH, null, leaves, null);
+    }
+
+    private TreeNode parseSwitchCaseValue() {
+        Token value = current(); // The value of the case must be a literal or a defined constant
+        if (value.getDatatype() == TokenType.T_IDENTIFIER) {
+            TreeNode definition = definitions.get(value.getValue());
+            if (definition != null) {
+                advance(); // Consume the identifier token if it is a defined constant
+                // Return a new TreeNode with the value of the defined constant,
+                return new TreeNode(
+                        GrammarType.VALUE,
+                        definition.getTokenValue(),
+                        new ArrayList<>(),
+                        definition.getDataType());
+            }
+        }
+        // If it is not a defined constant, check if it is a literal,
+        // if it is not, throw an error
+        TokenType type = value.getDatatype();
+        if (type == TokenType.T_INT_LIT
+                || type == TokenType.T_FLOAT_LIT
+                || type == TokenType.T_TRUE
+                || type == TokenType.T_FALSE
+                || type == TokenType.T_QUOTATION) {
+            return parseLiteral();
+        }
+        throw errors.invalidDeclaration("Expected a literal or defined constant as the case value", value);
+    }
+
+    private TreeNode parseSwitchCaseBody() {
+        List<TreeNode> leaves = new ArrayList<>();
+        // Use scopes for each case and default to allow variables to be declared inside them
+        symbols.enterScope();
+        try {
+            while (!checkType(TokenType.T_CASE)
+                    && !checkType(TokenType.T_DEFAULT)
+                    && !checkType(TokenType.T_CLOSE_BRACKET)) {
+                if (checkType(TokenType.T_EOF)) {
+                    throw errors.unexpectedToken(TokenType.T_CLOSE_BRACKET, current());
+                }
+                leaves.add(parseStatement());
+            }
+        } finally {
+            symbols.exitScope(); // Exit the scope of the case or default when done, regardless of it being a success or failure
+        }
+        // Return a new TreeNode with the leaves of the case or default body,
+        return new TreeNode(GrammarType.BLOCK, null, leaves, null);
     }
 
 
@@ -468,8 +680,9 @@ public class Parser {
     }
 
     // <statement> ::= <variable-declaration> | <assignment> | <if-statement>
-    //               | <while-statement> | <for-statement>
-    //               | <return-statement> | <print-statement>
+    //               | <while-statement> | <for-statement> | <switch-statement>
+    //               | <break-statement> | <return-statement> | <print-statement>
+    //               | <scan-statement> | <exit-statement> | <abort-statement>
     private TreeNode parseStatement() {
         if (isTypeStart()) {
             boolean isConstant = checkType(TokenType.T_CONSTANT);
@@ -489,13 +702,43 @@ public class Parser {
                 return parseWhile();
             case T_FOR:
                 return parseFor();
+            case T_SWITCH:
+                return parseSwitch();
+            case T_BREAK:
+                return parseBreak();
             case T_RETURN:
                 return parseReturn();
             case T_PRINT:
                 return parsePrint();
+            case T_SCAN:
+                return parseScan();
+            case T_EXIT:
+                return parseExitOrAbort(TokenType.T_EXIT, GrammarType.EXIT, "bounce");
+            case T_ABORT:
+                return parseExitOrAbort(TokenType.T_ABORT, GrammarType.ABORT, "crashout");
             default:
                 throw errors.invalidDeclaration("Expected a statement", current());
         }
+    }
+
+    private TreeNode parseBreak() {
+        // The break statement can only be used inside a loop or switch
+        Token dip = expect(TokenType.T_BREAK, "dip");
+        if (loopDepth == 0 && switchDepth == 0) {
+            throw errors.invalidDeclaration("'dip' can only be used inside a loop or switch", dip);
+        }
+        expect(TokenType.T_SEMICOLON, "slay");
+        // The break statement does not have any leaves, so basically return an empty list
+        return new TreeNode(GrammarType.BREAK, dip, new ArrayList<>(), null);
+    }
+
+    private TreeNode parseExitOrAbort(TokenType keyword, GrammarType type, String spelling) {
+        // The exit and abort statements are similar,
+        // so we can use the same function to parse them
+        Token token = expect(keyword, spelling);
+        expect(TokenType.T_SEMICOLON, "slay");
+        // Same as the break statement, no leaves, just return an empty list
+        return new TreeNode(type, token, new ArrayList<>(), null);
     }
 
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
@@ -593,6 +836,51 @@ public class Parser {
         expect(TokenType.T_SEMICOLON, "slay");
 
         return new TreeNode (GrammarType.RETURN, serving, leaves, currentFunctionType);
+    }
+
+    // <scan-statement> ::= T_SCAN T_QUOTATION T_PERCENT <scan-type> T_QUOTATION T_COMMA T_IDENTIFIER T_SEMICOLON
+    // <scan-type> ::= T_INT | T_FLOAT | T_BOOLEAN | T_CHAR
+    private TreeNode parseScan() {
+        List<TreeNode> leaves = new ArrayList<>();
+        // Scan token
+        Token gimme = expect(TokenType.T_SCAN, "gimme");
+        expect(TokenType.T_QUOTATION, "$");
+        expect(TokenType.T_PERCENT, "%");
+        // This is for the types "%d, %c, %f, %b" in the scan statement
+        Token formatType = current();
+        switch (formatType.getDatatype()) {
+            case T_INT:
+                advance();
+                break;
+            case T_FLOAT:
+                advance();
+                break;
+            case T_BOOLEAN:
+                advance();
+                break;
+            case T_CHAR:
+                advance();
+                break;
+            default:
+                throw errors.invalidDeclaration("Expected a type after the scan format specifier", formatType);
+        }
+        expect(TokenType.T_QUOTATION, "$");
+        expect(TokenType.T_COMMA, ",");
+        Token name = expect(TokenType.T_IDENTIFIER, "identifier");
+        Symbol variable = lookupVariable(name);
+        if (variable.isConstant()) {
+            throw errors.invalidConstant("Cannot scan input into the constant '" + name.getValue() + "'", name);
+        }
+        if (variable.isArray()) {
+            throw errors.invalidDeclaration("Cannot scan input into a whole array", name);
+        }
+        if (variable.getType() != formatType.getDatatype()) {
+            throw errors.typeMismatch(formatType.getDatatype(), variable.getType(), name);
+        }
+        expect(TokenType.T_SEMICOLON, "slay");
+
+        leaves.add(new TreeNode(GrammarType.VAR_USED, name, new ArrayList<>(), variable.getType()));
+        return new TreeNode(GrammarType.SCAN, gimme, leaves, variable.getType());
     }
 
     // <print-statement> ::= T_PRINT ( <print-text> <print-items> ) T_SEMICOLON
@@ -788,6 +1076,14 @@ public class Parser {
 
         if (checkType(TokenType.T_IDENTIFIER)) {
             Token name = advance();
+            TreeNode definition = definitions.get(name.getValue());
+            if (definition != null) {
+                return new TreeNode(
+                        GrammarType.VALUE,
+                        definition.getTokenValue(),
+                        new ArrayList<>(),
+                        definition.getDataType());
+            }
             Symbol variable = lookupVariable(name);
 
             // <identifier> ::= T_SQUARE <index-value> : one element of an array
@@ -863,7 +1159,7 @@ public class Parser {
             leaves.add(parseParameters());
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
             leaves.add(parseBlockBody());
-            // Requirement: "if it's giving, it has to serve" -> a function that is not backrooms must return a value
+            // One of the requirements: "if it's giving, it has to serve" -> a function that is not backrooms must return a value
             if (currentFunctionType != TokenType.T_VOID && !servingSeen) {
                 throw errors.invalidFunction("The function '" + name.getValue() + "' must serve a value", name);
             }
@@ -882,21 +1178,31 @@ public class Parser {
         List<TreeNode> leaves = new ArrayList<>();
 
         Token struct = expect(TokenType.T_STRUCT, "LARP");
-        Token name = expect(TokenType.T_IDENTIFIER, "a struct name");
-        declareSymbol(name, struct, SymbolKind.FUNCTION, false); // maybe add STRUCT as its own symbol kind here
+        Token name = expect(TokenType.T_IDENTIFIER, "name");
+        // The struct is a type so declare it as a function in the symbol table
+        declareSymbol(name, struct, SymbolKind.FUNCTION, false);
         expect(TokenType.T_OPEN_BRACKET, "six");
 
-        // keep reading field list while next token starts a type
-        while (isTypeStart()) {
-            boolean isConstant = checkType(TokenType.T_CONSTANT);
-            Token type = parseType();
-            Token var = expect(TokenType.T_IDENTIFIER, "a field name");
-            declareSymbol(var, type, SymbolKind.VARIABLE, isConstant);
-            leaves.add(new TreeNode (GrammarType.VAR_DECLARE, var, new ArrayList<>(),type.getDatatype()));
-            expect(TokenType.T_SEMICOLON, "slay");
+        // Needs scope because the fields of the struct are variables
+        // that can be used in the struct's methods
+        symbols.enterScope();
+        try {
+            while (isTypeStart()) {
+                // Check if the field is a constant or not
+                boolean isConstant = checkType(TokenType.T_CONSTANT);
+                Token type = parseType();
+                Token var = expect(TokenType.T_IDENTIFIER, "name");
+                // declare the field
+                declareSymbol(var, type, SymbolKind.VARIABLE, isConstant);
+                leaves.add(new TreeNode(GrammarType.VAR_DECLARE, var, new ArrayList<>(), type.getDatatype()));
+                expect(TokenType.T_SEMICOLON, "slay");
+            }
+        } finally {
+            symbols.exitScope(); // Exit the scope of the struct fields when done for a clean finish
         }
 
         expect(TokenType.T_CLOSE_BRACKET, "seven");
+        // Return a new TreeNode with the name of the struct and its fields as leaves
         return new TreeNode(GrammarType.STRUCT, name, leaves, null);
     }
 
