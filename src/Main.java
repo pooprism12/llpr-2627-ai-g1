@@ -18,5 +18,6 @@ public class Main {
 
         Parser parser = new Parser(tokens);
         parser.run();
+        TACGenerator tac = new TACGenerator(parser.getRootAST());
     }
 }
