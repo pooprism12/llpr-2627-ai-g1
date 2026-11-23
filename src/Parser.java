@@ -43,6 +43,11 @@ public class Parser {
     // *****************
     // HELPERS
     // *****************
+    
+    public TreeNode getRootAST() {
+        return rootAST;
+    }
+
 
     /*
      * Returns the next token in the list without consuming it
@@ -212,6 +217,7 @@ public class Parser {
     public void run() throws IOException {
         System.out.println("Welcome to Programming Languages...");
         parseCode();
+        rootAST.visualizeTree();
     }
 
     /*
