@@ -7,6 +7,8 @@ public class Symbol {
     private final SymbolKind kind;      // Variable, parameter or function
     private final boolean isConstant;   // True if it was declared with "locked"
     private final Token token;          // Token of the declaration, used for the error messages
+    private boolean isArray = false;
+    private int arraySize = -1;
 
     /*
     @objective: Creates a new symbol with all its attributes
@@ -36,6 +38,20 @@ public class Symbol {
 
     public Token getToken() { return token; }
 
+    public boolean isArray() { return isArray; }
+
+    public void setArray(boolean isArray) {
+        this.isArray = isArray;
+    }
+
+    public int getArraySize() {
+        return arraySize;
+    }
+
+    public void setArraySize(int arraySize) {
+        this.arraySize = arraySize;
+    }
+
     /*
     @objective: Returns a readable description of the symbol, useful for debugging
     @parameters: None
@@ -48,4 +64,5 @@ public class Symbol {
         }
         return kind + " " + constant + type + " " + name;
     }
+
 }

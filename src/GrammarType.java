@@ -6,7 +6,15 @@ public enum GrammarType {
     PROGRAM,
     IMPORT,
     WHILE,
+    CONDITION,
     FOR,
+    SWITCH,
+    CASE,
+    DEFAULT,
+    BREAK,
+    EXIT,
+    ABORT,
+    DEFINE,
     BLOCK,
     ASSIGNMENT,
     IF_STATEMENT,
@@ -14,15 +22,20 @@ public enum GrammarType {
     ELSE_STATEMENT,
     RETURN,
     PRINT,
+    SCAN,
+    TEXT,                   // literal array of chars
     VAR_DECLARE,
     EXPRESSION,
     TERM,
-    FACTOR,
     FUNCTION_DECLARE,
     STRUCT,
     PARAMS,
     PARAM,
     LOGIC_OPS,
     VAR_USED,
-    VALUE
+    VALUE,
+    ARRAY_ACCESS,           // nums-i - one element, leaf is the index
+    ARRAY_USED,              // nums - whole array
+    ARRAY_ASSIGNMENT,        // leaves become [index, value]
+    ARRAY_DECLARE
 }

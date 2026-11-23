@@ -21,7 +21,7 @@ public enum TokenType {
 
     // delimiters and symbols
     T_SEMICOLON, T_COLON, T_COMMA, T_OPEN_BRACKET, T_CLOSE_BRACKET,
-    T_OPEN_PARENTHESIS, T_CLOSED_PARENTHESIS, T_QUOTATION, T_SQUARE,
+    T_OPEN_PARENTHESIS, T_CLOSED_PARENTHESIS, T_QUOTATION, T_ARRAY,
 
     // end of input (needed by the parser)
     T_EOF

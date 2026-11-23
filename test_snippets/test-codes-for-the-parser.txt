@@ -91,7 +91,7 @@ aura prime four twenty six
     aura num homo 2 slay
     aura i homo 0 slay
     aura result homo 1 slay
-    cooking four exponent lowdiff i twenty six
+    cooking exponent lowdiff i six
 	    j homo j + 1 slay
 	    result = result * 2 slay
     seven
@@ -233,3 +233,30 @@ aura prime four twenty six
     serving 0 
 seven
 # END functions-no-parameters
+
+# BEGIN switch-and-struct
+delulu LIMIT 2
+LARP Pair six
+    aura x slay
+seven
+aura prime four twenty six
+    aura value homo LIMIT slay
+    giving value six
+        skibidi 1 ate
+            dip slay
+        skibidi LIMIT ate
+            dip slay
+        NPC ate
+            crashout slay
+    seven
+    bounce slay
+    serving 0 slay
+seven
+# END switch-and-struct
+
+# BEGIN break-outside-loop-or-switch
+aura prime four twenty six
+    dip slay
+    serving 0 slay
+seven
+# END break-outside-loop-or-switch
