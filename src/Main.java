@@ -8,6 +8,7 @@ public class Main {
                 "    aura blewxji homo 2 slay\n" +
                 "    aura n homo 32 slay\n" +
                 "    aura r slay\n" +
+                "    yap $ lol $ slay\n" +
                 "    serving 0 slay\n" +
                 "seven";
 
@@ -18,5 +19,7 @@ public class Main {
 
         Parser parser = new Parser(tokens);
         parser.run();
+        //  TACGenerator tac = new TACGenerator(parser.getRootAST());
+        //  tac.writeTACFile("code.tac");
     }
 }
