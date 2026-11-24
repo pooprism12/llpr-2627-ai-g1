@@ -1,6 +1,6 @@
 // Tokens returned by the scanner. Must match the "accept" column of DFAtable.csv
 public enum TokenType {
-    T_NO_STATE,
+    T_NO_STATE, T_ERROR,
 
     // identifiers and literals
     T_IDENTIFIER, T_INT_LIT, T_FLOAT_LIT, T_STRING,
