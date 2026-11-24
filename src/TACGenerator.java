@@ -19,7 +19,7 @@ public class TACGenerator {
             command_line.append("\t");
             command_line.append(arg1);
             if (arg2 != null) {
-                command_line.append(" ");
+                command_line.append(", ");
                 command_line.append(arg2);
             }
         }
@@ -80,8 +80,9 @@ public class TACGenerator {
             case BLOCK:
                 List<TreeNode> temp_leaves = leaf.getLeaves();
                 for (int i = 0; i < temp_leaves.size(); i++) {
-                    TAC_code.add(generateTAC(temp_leaves.get(i)));
+                    generateTAC(temp_leaves.get(i));
                 }
+                return null;
             case IMPORT:
             case DEFINE:
             // Struct not usable within the TAC
@@ -92,10 +93,23 @@ public class TACGenerator {
                 if (!leaf.getLeaves().isEmpty()) {
                     TAC_code.add(convertTripleToString("MOV", leaf.getTokenValue().getValue(), generateTAC(leaf.getLeaves().getFirst())));
                 }
+                return null;
+            case ASSIGNMENT:
+                TAC_code.add(convertTripleToString("MOV", leaf.getTokenValue().getValue(), generateTAC(leaf.getLeaves().getFirst())));
+                return null;
+            case VALUE:
+                return convertValues(leaf);
             case EXPRESSION:
             case TERM:
             case CONDITION:
             case LOGIC_OPS:
+                TokenType op = leaf.getTokenValue().getDatatype();
+                String arg1 = generateTAC(leaf.getLeaves().getFirst());
+                if (op == TokenType.T_NOT) {
+                    TAC_code.add(convertTripleToString("NOT", arg1, null));
+                }
+                String arg2 = generateTAC(leaf.getLeaves().get(1));
+                TAC_code.add(convertTripleToString(convertOpName(op), arg1, arg2));
             case VAR_USED:
                 return leaf.getTokenValue().getValue();
             case EXIT:
