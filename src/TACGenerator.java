@@ -18,7 +18,7 @@ public class TACGenerator {
         if (arg1 != null) {
             command_line.append("\t");
             command_line.append(arg1);
-            if (arg1 != null) {
+            if (arg2 != null) {
                 command_line.append(" ");
                 command_line.append(arg2);
             }
@@ -31,7 +31,7 @@ public class TACGenerator {
             case T_EQUAL_EQUAL:
                 return "EQ";
             case T_NOT:
-                return "NE";
+                return "NOT";
             case T_GREAT_EQUAL:
                 return "GE";
             case T_GREATER:
@@ -45,6 +45,69 @@ public class TACGenerator {
             default: throw new RuntimeException(t + " is not a valid Operator");
         }
     }
+    private String convertValues (TreeNode leaf) {
+        switch (leaf.getTokenValue().getDatatype()) {
+            case T_TRUE:
+                return "true";
+            case T_FALSE:
+                return "false";
+            case T_STRING:
+            case T_CHAR:
+                return "\"" + leaf.getTokenValue().getValue() + "\"";
+            case T_INT_LIT:
+            case T_FLOAT_LIT:
+                return leaf.getTokenValue().getValue();
+            default: throw new RuntimeException( leaf.getTokenValue().getValue() + " is an invalid value");
+        }
+    }
+    // to edit to analyze with arrays
+    private String convertType(TokenType t) {
+        switch (t) {
+            case T_INT:
+                return "int";
+            case T_BOOLEAN:
+                return "bool";
+            case T_FLOAT:
+                return "float";
+            case T_CHAR:
+                return "string";
+            default: throw new RuntimeException(t + " is not a valid type");
+        }
+    }
+    private String generateTAC (TreeNode leaf) {
+        switch (leaf.getGrammarType()) {
+            case PROGRAM:
+            case BLOCK:
+                List<TreeNode> temp_leaves = leaf.getLeaves();
+                for (int i = 0; i < temp_leaves.size(); i++) {
+                    TAC_code.add(generateTAC(temp_leaves.get(i)));
+                }
+            case IMPORT:
+            case DEFINE:
+            // Struct not usable within the TAC
+            case STRUCT:
+                return null;
+            case VAR_DECLARE:
+                TAC_code.add(convertTripleToString("DECL", leaf.getTokenValue().getValue(), convertOpName(leaf.getDataType())));
+                if (!leaf.getLeaves().isEmpty()) {
+                    TAC_code.add(convertTripleToString("MOV", leaf.getTokenValue().getValue(), generateTAC(leaf.getLeaves().getFirst())));
+                }
+            case EXPRESSION:
+            case TERM:
+            case CONDITION:
+            case LOGIC_OPS:
+            case VAR_USED:
+                return leaf.getTokenValue().getValue();
+            case EXIT:
+            case ABORT:
+            case RETURN:
+                TAC_code.add(convertTripleToString("HALT", null, null));
+                return null;
+
+        }
+        return null;
+    }
+
 
 
 
