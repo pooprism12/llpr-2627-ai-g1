@@ -1,20 +1,25 @@
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.util.List;
 import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        String excerpt =
-                "aura prime four twenty six\n" +
-                "    aura blewxji homo 2 slay\n" +
-                "    aura nums ~ 5 slay" +                      // int array declaration
-                "    yeet word ~ homo $ hi $ slay\n" +          // char array declaration
-                "    yap $ $ , word slay" +                     // printing the shit inside the char array
-                "    aura n homo 32 slay\n" +
-                "    aura r slay\n" +
-                "    serving 0 slay\n" +
-                "seven";
+        BufferedReader reader = new BufferedReader(new FileReader("code.txt"));
+        String line = null;
+        StringBuilder excerpt = new StringBuilder();
+        String ls = System.getProperty("line.separator");
+        try {
+            while((line = reader.readLine()) != null) {
+                excerpt.append(line);
+                excerpt.append(ls);
+            }
 
-        List<Token> tokens = new Scanner(excerpt).tokenize();
+        } finally {
+            reader.close();
+        }
+
+        List<Token> tokens = new Scanner(excerpt.toString()).tokenize();
         for (Token t : tokens) {
             System.out.println(t);
         }

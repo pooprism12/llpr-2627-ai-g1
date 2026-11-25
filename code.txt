@@ -1,23 +1,7 @@
-fr? passingGrade four decimalaura , score twenty six
-	tung four score highdiff 5 twenty six
-		serving nocap slay
-	seven
-	sahur six
-		serving cap slay
-	seven
-seven
-
 aura prime four twenty six
-    // assuming this is how array grammar will work
-    decimalaura grades~5 homo six 4.6 , 5 , 6 , 2 , 7 seven slay
-    aura i homo 0 slay
-    decimalaura result homo 0 slay
-    fr? flag slay
-    // assuming this is how the for loop will work
-    farming i to 5 six
-	   result homo result + grades~i
-    seven
-    flag homo passingGrade four score / 5 twenty slay
-	
-    serving 0 
+	aura number slay
+	aura nums ~ 5 slay
+	yeet word ~ homo $ hi $ slay
+	yap $ $ , word slay
+	serving 0 slay
 seven

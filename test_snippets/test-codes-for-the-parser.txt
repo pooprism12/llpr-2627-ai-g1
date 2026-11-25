@@ -160,6 +160,44 @@ aura prime four twenty six
 seven 
 # END unknown-library
 
+# BEGIN invalid-print-quotation
+backrooms trialPrint four twenty six
+    yap $ it don't work here slay
+seven
+# END invalid-print-quotation
+
+# BEGIN invalid-scan-quotiation
+backrooms trialScan four twenty six
+    gimme $ % aura, number slay
+    yap $ number $ slay
+seven
+# END invalid-scan-quotiation
+
+# BEGIN valid-scan
+aura prime four twenty six
+    aura number slay
+    gimme $ % aura $ , number slay
+    serving 0 slay
+seven
+# END valid-scan
+
+# BEGIN valid-print
+aura prime four twenty six
+    aura number homo 1 slay
+    yap $ $ , number slay
+    serving 0 slay
+seven
+# END valid-print
+
+# BEGIN valid-array
+aura prime four twenty six
+    aura numbers ~ 3 slay
+    numbers ~ 0 homo 7 slay
+    aura first homo numbers ~ 0 slay
+    serving 0 slay
+seven
+# END valid-array
+
 
 # BEGIN valid-cases1
 fr? passingGrade four decimalaura , score twenty six

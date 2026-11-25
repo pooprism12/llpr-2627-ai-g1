@@ -217,7 +217,10 @@ public class Parser {
     public void run() throws IOException {
         System.out.println("Welcome to Programming Languages...");
         parseCode();
+        System.out.println("root = " + rootAST);
+        System.out.println("before visualize");
         rootAST.visualizeTree();
+        System.out.println("after visualize");
     }
 
     /*
