@@ -77,6 +77,21 @@ public class ParserTestSuccessful {
         assertSnippetDoesNotThrow("switch-and-struct");
     }
 
+    @Test
+    void scanSnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("valid-scan");
+    }
+
+    @Test
+    void printSnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("valid-print");
+    }
+
+    @Test
+    void arraySnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("valid-array");
+    }
+
 
     // @Objective: Test that the parser does not throw any exceptions when parsing a valid code snippet
     // @Input: A code snippet id

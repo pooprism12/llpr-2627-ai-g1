@@ -81,6 +81,16 @@ public class ParserTestFailure {
         assertSnippetError("break-outside-loop-or-switch", ErrorKind.INVALID_DECLARATION);
     }
 
+    @Test
+    void invalidPrintQuotationSnippet() throws IOException {
+        assertSnippetError("invalid-print-quotation", ErrorKind.UNEXPECTED_TOKEN);
+    }
+
+    @Test
+    void invalidScanQuotationSnippet() throws IOException {
+        assertSnippetError("invalid-scan-quotiation", ErrorKind.UNEXPECTED_TOKEN);
+    }
+
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
     // when parsing a code snippet with an error
     // @Input: A code snippet id and the expected ErrorKind
