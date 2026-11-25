@@ -1,7 +1,4 @@
 aura prime four twenty six
 	aura number slay
-	aura nums ~ 5 slay
-	yeet word ~ homo $ hi $ slay
-	yap $ $ , word slay
 	serving 0 slay
 seven
