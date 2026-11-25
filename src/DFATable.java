@@ -107,6 +107,19 @@ public class DFATable {
                 return '%';
             case "COMMA":
                 return ',';
+            case "BACKSLASH":
+                return '\\';
+            case "PLUS":
+                return '+';
+            case "MINUS":
+                return '-';
+            case "STAR":
+                return '*';
+            case "SLASH":
+                return '/';
+            case "EXCLAMATION":
+                return '!';
+
             default:
                 return column.charAt(0);  // single-character columns: a, b, L...
         }

@@ -118,7 +118,7 @@ public class Parser {
         switch(current().getDatatype()) {
             case T_INT:
             case T_FLOAT:
-            case T_CHAR:
+            case T_STRING:
             case T_VOID:
             case T_CONSTANT:
             case T_BOOLEAN:
@@ -357,12 +357,12 @@ public class Parser {
         TokenType type = value.getDatatype();
         if (type == TokenType.T_QUOTATION) {
             advance();
-            value = expect(TokenType.T_CHAR, "character");
+            value = expect(TokenType.T_STRING, "character");
             if (value.getValue().length() != 1) {
                 throw errors.invalidDeclaration("A char literal must contain exactly one character", value);
             }
             expect(TokenType.T_QUOTATION, "$");
-            return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), TokenType.T_CHAR);
+            return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), TokenType.T_STRING);
         }
         // Now check the other literal types
         if (type == TokenType.T_INT_LIT
@@ -447,7 +447,7 @@ public class Parser {
         if (selector.getDataType() != TokenType.T_INT
                 && selector.getDataType() != TokenType.T_FLOAT
                 && selector.getDataType() != TokenType.T_BOOLEAN
-                && selector.getDataType() != TokenType.T_CHAR) {
+                && selector.getDataType() != TokenType.T_STRING) {
             throw errors.invalidDeclaration("Switch expression must be an integer, float, boolean, or char", current());
         }
         // The selector is the first leaf of the switch statement,
@@ -753,7 +753,7 @@ public class Parser {
     // <assignment> ::= <identifier> T_EQUAL <expression> T_SEMICOLON
     private TreeNode parseAssignment() {
         List<TreeNode> leaves = new ArrayList<>();
-        Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
+        Token name = expect(TokenType.T_IDENTIFIER, "variable");
         Symbol variable = lookupVariable(name);
         // A locked variable keeps the value it was declared with
         if (variable.isConstant()) {
@@ -848,7 +848,7 @@ public class Parser {
     }
 
     // <scan-statement> ::= T_SCAN T_QUOTATION T_PERCENT <scan-type> T_QUOTATION T_COMMA T_IDENTIFIER T_SEMICOLON
-    // <scan-type> ::= T_INT | T_FLOAT | T_BOOLEAN | T_CHAR
+    // <scan-type> ::= T_INT | T_FLOAT | T_BOOLEAN | T_STRING
     private TreeNode parseScan() {
         List<TreeNode> leaves = new ArrayList<>();
         // Scan token
@@ -867,7 +867,7 @@ public class Parser {
             case T_BOOLEAN:
                 advance();
                 break;
-            case T_CHAR:
+            case T_STRING:
                 advance();
                 break;
             default:
@@ -916,7 +916,7 @@ public class Parser {
         Token start = current();
         TreeNode value = parseExpression();
 
-        if (value.getGrammarType() == GrammarType.ARRAY_USED && value.getDataType() != TokenType.T_CHAR) {
+        if (value.getGrammarType() == GrammarType.ARRAY_USED && value.getDataType() != TokenType.T_STRING) {
             throw errors.invalidDeclaration("Only yeet arrays can be printed whole, use ~ to print one element", start);
         }
 
@@ -927,19 +927,19 @@ public class Parser {
     // <text> ::= T_STRING <text> | ε
     private TreeNode parsePrintText() {
         List<TreeNode> leaves = new ArrayList<>();
-        expect(TokenType.T_QUOTATION, "$");
-        while (checkType(TokenType.T_STRING)) {
-            Token text = advance();
-            leaves.add(new TreeNode(GrammarType.VALUE, text, new ArrayList<>(), TokenType.T_CHAR));
-        }
-        expect(TokenType.T_QUOTATION, "$");
-        return new TreeNode(GrammarType.TEXT, null, leaves, TokenType.T_CHAR);
+        expect(TokenType.T_STRING_LIT, "$string$");
+//        while (checkType(TokenType.T_STRING)) {
+//            Token text = advance();
+//            leaves.add(new TreeNode(GrammarType.VALUE, text, new ArrayList<>(), TokenType.T_STRING));
+//        }
+
+        return new TreeNode(GrammarType.TEXT, null, leaves, TokenType.T_STRING);
     }
 
     // <type> ::= T_INT | T_CONSTANT T_INT
     //          T_FLOAT | T_CONSTANT T_FLOAT
     //          T_BOOLEAN | T_CONSTANT T_BOOLEAN
-    //          T_CHAR | T_CONSTANT T_CHAR
+    //          T_STRING | T_CONSTANT T_STRING
     //          T_VOID
     private Token parseType() {
         boolean isConstant = match(TokenType.T_CONSTANT);
@@ -961,7 +961,7 @@ public class Parser {
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
             if (checkType(TokenType.T_QUOTATION)) {
-                if (!variable.isArray() || variable.getType() != TokenType.T_CHAR) {
+                if (!variable.isArray() || variable.getType() != TokenType.T_STRING) {
                     throw errors.invalidDeclaration("Text can only be stored in a yeet array", name);
                 }
                 value = parsePrintText();
@@ -1024,6 +1024,11 @@ public class Parser {
         TreeNode curr_tree = parseTerm();
 
         while (checkType(TokenType.T_PLUS) || checkType(TokenType.T_MINUS) ) {
+            if (checkType(TokenType.T_PLUS)) {
+                expect(TokenType.T_PLUS, "+");
+            } else {
+                expect(TokenType.T_MINUS, "-");
+            }
             Token operator = advance();
             TreeNode right = parseTerm();
 

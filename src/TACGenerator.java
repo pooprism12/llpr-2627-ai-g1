@@ -81,7 +81,6 @@ public class TACGenerator {
             case T_FALSE:
                 return "false";
             case T_STRING:
-            case T_CHAR:
                 return "\"" + leaf.getTokenValue().getValue() + "\"";
             case T_INT_LIT:
             case T_FLOAT_LIT:
@@ -98,7 +97,7 @@ public class TACGenerator {
                 return "bool";
             case T_FLOAT:
                 return "float";
-            case T_CHAR:
+            case T_STRING:
                 return "string";
             default: throw new RuntimeException(t + " is not a valid type");
         }
