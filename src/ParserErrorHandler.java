@@ -62,7 +62,7 @@ public class ParserErrorHandler {
         boolean valid = tokenType == TokenType.T_INT
                 || tokenType == TokenType.T_FLOAT
                 || tokenType == TokenType.T_BOOLEAN
-                || tokenType == TokenType.T_CHAR
+                || tokenType == TokenType.T_STRING
                 || (allowVoid && tokenType == TokenType.T_VOID);
         if (!valid) {
             throw error(ErrorKind.INVALID_TYPE,
@@ -214,7 +214,7 @@ public class ParserErrorHandler {
                 return "decimalaura";
             case T_BOOLEAN:
                 return "fr?";
-            case T_CHAR:
+            case T_STRING:
                 return "yeet";
             case T_VOID:
                 return "backrooms";

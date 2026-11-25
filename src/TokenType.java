@@ -3,10 +3,10 @@ public enum TokenType {
     T_NO_STATE, T_ERROR,
 
     // identifiers and literals
-    T_IDENTIFIER, T_INT_LIT, T_FLOAT_LIT, T_STRING,
+    T_IDENTIFIER, T_INT_LIT, T_FLOAT_LIT, T_STRING_LIT,
 
     // types
-    T_INT, T_FLOAT, T_BOOLEAN, T_CHAR, T_VOID, T_CONSTANT, T_STRUCT,
+    T_INT, T_FLOAT, T_BOOLEAN, T_VOID, T_CONSTANT, T_STRUCT, T_STRING,
 
     // control flow
     T_IF, T_ELIF, T_ELSE, T_WHILE, T_FOR, T_TO, T_SWITCH, T_CASE, T_DEFAULT,
@@ -21,7 +21,7 @@ public enum TokenType {
 
     // delimiters and symbols
     T_SEMICOLON, T_COLON, T_COMMA, T_OPEN_BRACKET, T_CLOSE_BRACKET,
-    T_OPEN_PARENTHESIS, T_CLOSED_PARENTHESIS, T_QUOTATION, T_ARRAY,
+    T_OPEN_PARENTHESIS, T_CLOSED_PARENTHESIS, T_QUOTATION, T_ARRAY, T_NEWLINE, T_TABULATE,
 
     // end of input (needed by the parser)
     T_EOF

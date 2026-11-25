@@ -146,19 +146,29 @@ aura prime four twenty six
 seven 
 # END mixed-type-expressions
 
-# BEGIN unknown-library
-fanumtax $invalidlibrary$
 
+# BEGIN unknown-library
+fanumtax $ whatever $
 aura prime four twenty six
     aura b homo 6 slay
     aura a homo 2 slay
     aura c slay
 
-    c homo b + a slay
+    c homo four b + a twenty slay
 
     serving 0 slay
 seven 
 # END unknown-library
+
+# BEGIN arithmetic-expressions
+aura prime four twenty six
+    aura c slay
+    c homo four 2 + 4 twenty slay
+
+
+    serving 0 slay
+seven
+# END arithmetic-expressions
 
 # BEGIN invalid-print-quotation
 backrooms trialPrint four twenty six
@@ -184,7 +194,7 @@ seven
 # BEGIN valid-print
 aura prime four twenty six
     aura number homo 1 slay
-    yap $ $ , number slay
+    yap $hello$ slay
     serving 0 slay
 seven
 # END valid-print
@@ -200,8 +210,8 @@ seven
 
 
 # BEGIN valid-cases1
-fr? passingGrade four decimalaura , score twenty six
-	tung four score highdiff 5 twenty six
+fr? passingGrade four decimalaura score twenty six
+	tung four score highdiff 5.5 twenty six
 		serving nocap slay
 	seven
 	sahur six
@@ -210,14 +220,14 @@ fr? passingGrade four decimalaura , score twenty six
 seven
 
 aura prime four twenty six
-    // assuming this is how array grammar will work
-    decimalaura grades~5 homo six 4.6 , 5 , 6 , 2 , 7 seven slay
+    decimalaura grades ~ 5 homo 4.6 slay
     aura i homo 0 slay
-    decimalaura result homo 0 slay
+    decimalaura result homo 0.0 slay
     fr? flag slay
-    // assuming this is how the for loop will work
+    decimalaura temp homo 0.0 slay
     farming i to 5 six
-	   result homo result + grades~i
+       temp homo grades ~ i slay
+	   result homo result + temp slay
     seven
     flag homo passingGrade four score / 5 twenty slay
 	
