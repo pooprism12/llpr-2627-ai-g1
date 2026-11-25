@@ -1,5 +1,9 @@
 aura prime four twenty six
-	aura number slay
-	yap $ Hello world $ slay
-	serving 0 slay
+    aura x homo 2 + 3 slay
+    aura y homo 10 - 3 - 2 slay
+    aura z homo 2 + four 3 * 4 twenty slay
+
+
+
+    serving 0 slay
 seven

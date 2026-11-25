@@ -1075,12 +1075,8 @@ public class Parser {
     private TreeNode parseExpression() {
         TreeNode curr_tree = parseTerm();
 
+        // handles chain of expressions
         while (checkType(TokenType.T_PLUS) || checkType(TokenType.T_MINUS) ) {
-            if (checkType(TokenType.T_PLUS)) {
-                expect(TokenType.T_PLUS, "+");
-            } else {
-                expect(TokenType.T_MINUS, "-");
-            }
             Token operator = advance();
             TreeNode right = parseTerm();
 
