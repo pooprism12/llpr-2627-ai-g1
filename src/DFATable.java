@@ -105,6 +105,8 @@ public class DFATable {
                 return DIGIT;
             case "PERCENT":
                 return '%';
+            case "COMMA":
+                return ',';
             default:
                 return column.charAt(0);  // single-character columns: a, b, L...
         }
