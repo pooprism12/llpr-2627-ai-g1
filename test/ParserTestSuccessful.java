@@ -65,8 +65,6 @@ public class ParserTestSuccessful {
         assertEquals("No prime function found", exception.getMessage());
     }
 
-
-
     @Test
     void validCases1SnippetDoesNotThrow() throws IOException {
         assertSnippetDoesNotThrow("valid-cases1");
@@ -90,6 +88,11 @@ public class ParserTestSuccessful {
     @Test
     void arraySnippetDoesNotThrow() throws IOException {
         assertSnippetDoesNotThrow("valid-array");
+    }
+
+    @Test
+    void arithmeticExpressionsSnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("arithmetic-expressions");
     }
 
 

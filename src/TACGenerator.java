@@ -6,6 +6,7 @@ import java.util.List;
 public class TACGenerator {
     private List<String> TAC_code = new ArrayList<>();
     private TreeNode rootAST;
+    private int label_count = 0;
 
     public TACGenerator (TreeNode rootAST) {
         this.rootAST = rootAST;
@@ -25,7 +26,10 @@ public class TACGenerator {
             e.printStackTrace();
         }
     }
-
+    private String createLabel () {
+        label_count++;
+        return "L" + label_count;
+    }
     private String convertTripleToString(String op, String arg1, String arg2) {
         StringBuilder command_line = new StringBuilder();
         command_line.append("(");
@@ -77,7 +81,6 @@ public class TACGenerator {
             case T_FALSE:
                 return "false";
             case T_STRING:
-            case T_CHAR:
                 return "\"" + leaf.getTokenValue().getValue() + "\"";
             case T_INT_LIT:
             case T_FLOAT_LIT:
@@ -94,7 +97,7 @@ public class TACGenerator {
                 return "bool";
             case T_FLOAT:
                 return "float";
-            case T_CHAR:
+            case T_STRING:
                 return "string";
             default: throw new RuntimeException(t + " is not a valid type");
         }
@@ -165,6 +168,45 @@ public class TACGenerator {
             case RETURN:
                 TAC_code.add(convertTripleToString("HALT", null, null));
                 return null;
+            case WHILE:
+                String start = createLabel();
+                String end   = createLabel();
+                TAC_code.add(convertTripleToString("LABEL", start, null));
+                String cond = generateTAC(leaf.getLeaves().get(0));
+                TAC_code.add(convertTripleToString("JMPF", cond, end));
+                generateTAC(leaf.getLeaves().get(1));
+                TAC_code.add(convertTripleToString("JMP", start, null));
+                TAC_code.add(convertTripleToString("LABEL", end, null));
+                return null;
+            case IF_STATEMENT: {
+                temp_leaves = leaf.getLeaves();   // [cond, BLOCK, (ELIF or ELSE)*]
+                String endLabel = createLabel();
+
+                String next = createLabel();
+                String condition = generateTAC(temp_leaves.getFirst());
+                TAC_code.add(convertTripleToString("JMPF", condition, next));
+                generateTAC(temp_leaves.get(1));
+                TAC_code.add(convertTripleToString("JMP", endLabel, null));
+                TAC_code.add(convertTripleToString("LABEL", next, null));
+
+                // the elifs and the else
+                for (int i = 2; i < temp_leaves.size(); i++) {
+                    TreeNode part = temp_leaves.get(i);
+                    if (part.getLeaves().size() == 2) {            // elif: [cond, BLOCK]
+                        String nextElif = createLabel();
+                        String elifCond = generateTAC(part.getLeaves().get(0));
+                        TAC_code.add(convertTripleToString("JMPF", elifCond, nextElif));
+                        generateTAC(part.getLeaves().get(1));
+                        TAC_code.add(convertTripleToString("JMP", endLabel, null));
+                        TAC_code.add(convertTripleToString("LABEL", nextElif, null));
+                    } else {                                        // else: [BLOCK]
+                        generateTAC(part.getLeaves().getFirst());
+                    }
+                }
+
+                TAC_code.add(convertTripleToString("LABEL", endLabel, null));
+                return null;
+            }
 
         }
         return null;

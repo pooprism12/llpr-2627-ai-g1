@@ -17,6 +17,7 @@ final class TestSnippetReaderParser {
         List<String> lines = Files.readAllLines(
                 Paths.get("test_snippets", "test-codes-for-the-parser.txt"),
                 StandardCharsets.UTF_8);
+
         // Define the start and end markers for the snippet based on the unique id
         String startMarker = "# BEGIN " + id;
         String endMarker = "# END " + id;
