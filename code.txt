@@ -1,4 +1,5 @@
 aura prime four twenty six
 	aura number slay
+	yap $ Hello world $ slay
 	serving 0 slay
 seven
