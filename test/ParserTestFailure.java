@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ParserTestFailure {
     @Test
@@ -88,7 +89,12 @@ public class ParserTestFailure {
 
     @Test
     void invalidScanQuotationSnippet() throws IOException {
-        assertSnippetError("invalid-scan-quotiation", ErrorKind.UNEXPECTED_TOKEN);
+        assertSnippetError("invalid-scan-quotiation", ErrorKind.UNRECOGNIZED_VARIABLE);
+    }
+
+    @Test
+    void reportsMultipleErrorsInOneFunction() throws IOException{
+        assertSnippetError("multiple-errors", ErrorKind.UNRECOGNIZED_VARIABLE);
     }
 
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind

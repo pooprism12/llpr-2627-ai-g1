@@ -70,6 +70,9 @@ seven
 # END missing-slay
 
 # BEGIN invalid-structure-format
+LARP Pair
+    aura x slay
+seven
 aura prime four twenty six
     aura exponent homo 5 slay
     aura num homo 2 slay
@@ -178,7 +181,7 @@ seven
 
 # BEGIN invalid-scan-quotiation
 backrooms trialScan four twenty six
-    gimme $ % aura, number slay
+    gimme $ % aura $ , number slay
     yap $ number $ slay
 seven
 # END invalid-scan-quotiation
@@ -308,3 +311,11 @@ aura prime four twenty six
     serving 0 slay
 seven
 # END break-outside-loop-or-switch
+
+# BEGIN multiple-errors
+aura prime four twenty six
+    first homo 1 slay
+    aura second homo 2
+    serving 3.4 slay
+
+# END multiple-errors

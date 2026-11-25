@@ -28,35 +28,43 @@ public class Scanner {
     public List<Token> tokenize() {
         List<Token> tokens = new ArrayList<>();
         int i = 0;
+        int line = 1;
         Token token;
         String token_string;
         int begin_index = 0;
         while (i < input.length()) {
             while (i < input.length() && Character.isWhitespace(input.charAt(i))) {   // línea 35
+                if (input.charAt(i) == '\n') {
+                    line++;
+                }
                 i++;
             }
             if (i >= input.length()) {
                 break;
             }
             begin_index = i;
+            int tokenLine = line;
             while (i < input.length() && !Character.isWhitespace(input.charAt(i))) {  // línea 39
                 i++;
             }
             token_string = input.substring(begin_index,i);
-            token = nextToken(token_string, begin_index);
+            token = nextToken(token_string, begin_index, tokenLine);
 
             if (token != null) {
                 tokens.add(token);
             } else {
                 throw new RuntimeException("Unknown character: " + input.charAt(i)); // double check this condition
             }
+            if (i < input.length() && input.charAt(i) == '\n') {
+                line++;
+            }
             i++;
         }
-        tokens.add(new Token(TokenType.T_EOF, ""));
+        tokens.add(new Token(TokenType.T_EOF, "", line));
         return tokens;
     }
 
-    private Token nextToken(String token_string, int curr_pos) {
+    private Token nextToken(String token_string, int curr_pos, int line) {
         int state = dfaTable.startState();
         int state_flag;
         int i = 0;
@@ -81,13 +89,13 @@ public class Scanner {
         if (invalid) {
             if (token_string.matches("[A-Za-z_][A-Za-z0-9_]*\\.[hH]")
                     && Includes.fromName(token_string) != Includes.T_UNKNOWN) {
-                return new Token(TokenType.T_IDENTIFIER, token_string);
+                return new Token(TokenType.T_IDENTIFIER, token_string, line);
             }
-            lastAcceptedType = new Token(TokenType.T_NO_STATE, token_string);
+            lastAcceptedType = new Token(TokenType.T_NO_STATE, token_string, line);
         }
         else {
             final_token_type = dfaTable.acceptToken(state);
-            lastAcceptedType = new Token(final_token_type, token_string);
+            lastAcceptedType = new Token(final_token_type, token_string, line);
         }//depends on the hash table implementation of csv function
         return lastAcceptedType;
     }
@@ -96,6 +104,4 @@ public class Scanner {
 
 
 }
-
-
 
