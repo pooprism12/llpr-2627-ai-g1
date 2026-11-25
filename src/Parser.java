@@ -13,6 +13,7 @@ public class Parser {
     private final ParserErrorHandler errors = new ParserErrorHandler();
     // Symbol table to store the variables and functions declared in the code, so that they can be used in the code O(1)
     private final SymbolTable symbols = new SymbolTable();
+    private final List<ParserErrorHandler.ParserException> diagnostics = new ArrayList<>();
     private TreeNode rootAST;
 
     // Information about the function that is being parsed, used to check the serving statements
@@ -46,6 +47,10 @@ public class Parser {
     
     public TreeNode getRootAST() {
         return rootAST;
+    }
+
+    public List<ParserErrorHandler.ParserException> getDiagnostics() {
+        return Collections.unmodifiableList(diagnostics);
     }
 
 
@@ -161,14 +166,14 @@ public class Parser {
      */
     private Symbol lookupVariable(Token name) {
         if (definitions.containsKey(name.getValue())) {
-            throw errors.invalidConstant("'" + name.getValue() + "' is a defined constant, not a variable", name);
+            throw errors.constantCannotBeAssigned( name);
         }
         Symbol symbol = symbols.lookup(name.getValue());
         if (symbol == null) {
             throw errors.unrecognizedVariable(name);
         }
         if (symbol.getKind() == SymbolKind.FUNCTION) {
-            throw errors.invalidFunction("'" + name.getValue() + "' is a function, not a variable", name);
+            throw errors.functionUsedAsVariable(name);
         }
         return symbol;
     }
@@ -185,7 +190,7 @@ public class Parser {
      */
     private TokenType checkArithmetic(TokenType left, TokenType right, Token operator) {
         if (left != TokenType.T_INT && left != TokenType.T_FLOAT) {
-            throw errors.invalidDeclaration("Arithmetic operations need numbers", operator);
+            throw errors.arithmeticRequiresNumbers(operator);
         }
         if (right != left) {
             throw errors.typeMismatch(left, right, operator);
@@ -244,7 +249,13 @@ public class Parser {
     private void parseCode() {
         List<TreeNode> leaves = new ArrayList<>();
         while (checkType(TokenType.T_INCLUDE)) {
-            leaves.add(parseImport());
+            int startPosition = pos;
+            try {
+                leaves.add(parseImport());
+            } catch (ParserErrorHandler.ParserException exception) {
+                diagnostics.add(exception);
+                synchronizeTopLevel(startPosition);
+            }
         }
         // Global variables and functions both begin with <type> <ID>
         // So only difference is the token after the ID
@@ -253,46 +264,55 @@ public class Parser {
         boolean primeSeen = false;
 
         while(!checkType(TokenType.T_EOF)) {
-            if (checkType(TokenType.T_DEFINE)) {
-                leaves.add(parseDefine());
-                continue;
-            }
-            if (checkType(TokenType.T_STRUCT)) {
-                leaves.add(parseStruct());
-                continue;
-            }
-            if (!isTypeStart()) {
-                throw errors.invalidDeclaration(
-                        "Expected global variable or function", current());
-            }
-
-            boolean isConstant = checkType(TokenType.T_CONSTANT);
-            Token type = parseType();
-
-            Token name;
-            if (checkType(TokenType.T_MAIN)) {
-                name = advance();
-            } else {
-                name = expect(TokenType.T_IDENTIFIER, "name");
-            }
-
-            if (checkType(TokenType.T_OPEN_PARENTHESIS) ) {
-                // The function is declared before its body so that it can call itself
-                if (name.getDatatype() != TokenType.T_MAIN) {
-                    declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
+            int startPosition = pos;
+            try {
+                if (checkType(TokenType.T_DEFINE)) {
+                    leaves.add(parseDefine());
+                    continue;
                 }
-                leaves.add(parseFuncDeclare(type, name));
-                if (name.getDatatype() == TokenType.T_MAIN) {
-                    if (primeSeen) {
-                        throw errors.invalidFunction("Multiple prime functions found", name);
+                if (checkType(TokenType.T_STRUCT)) {
+                    leaves.add(parseStruct());
+                    continue;
+                }
+                if (!isTypeStart()) {
+                    throw errors.expectedGlobalDeclaration(current());
+                }
+
+                boolean isConstant = checkType(TokenType.T_CONSTANT);
+                Token type = parseType();
+
+                Token name;
+                if (checkType(TokenType.T_MAIN)) {
+                    name = advance();
+                } else {
+                    name = expect(TokenType.T_IDENTIFIER, "name");
+                }
+
+                if (checkType(TokenType.T_OPEN_PARENTHESIS)) {
+                    // The function is declared before its body so that it can call itself
+                    if (name.getDatatype() != TokenType.T_MAIN) {
+                        declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
                     }
-                    primeSeen = true;
+                    leaves.add(parseFuncDeclare(type, name));
+                    if (name.getDatatype() == TokenType.T_MAIN) {
+                        if (primeSeen) {
+                            throw errors.multipleMainFunctions(name);
+                        }
+                        primeSeen = true;
+                    }
+                } else {
+                    Symbol symbol = declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
+                    parseArraySuffix(symbol);
+                    leaves.add(parseVarDeclare(name, isConstant));
                 }
-            } else {
-                Symbol symbol = declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
-                parseArraySuffix(symbol);
-                leaves.add(parseVarDeclare(name, isConstant));
+            } catch (ParserErrorHandler.ParserException exception) {
+                diagnostics.add(exception);
+                synchronizeTopLevel(startPosition);
             }
+        }
+        if (!diagnostics.isEmpty()) {
+            errors.showErrors(diagnostics);
+            throw diagnostics.get(0);
         }
         if (!primeSeen) {
             throw new RuntimeException("No prime function found");
@@ -313,7 +333,7 @@ public class Parser {
         // // if it is not recognized then throw an error
         Includes include = Includes.fromName(name.getValue());
         if (include == Includes.T_UNKNOWN) {
-            throw errors.invalidImport("Unknown include '" + name.getValue() + "'", name);
+            throw errors.unknownImport(name);
         }
         // End the quotation, and if it is an existing,
         //
@@ -326,14 +346,14 @@ public class Parser {
         if (checkType(type)) {
             return advance();
         }
-        throw errors.invalidImport("Expected token of type " + type, current());
+        throw errors.expectedImportToken(type, current());
     }
 
     // <define> ::= T_DEFINE T_IDENTIFIER <literal>
     private TreeNode parseDefine() {
         // Only defines in the global scope are allowed, otherwise throw an error
         if (!symbols.isGlobalScope()) {
-            throw errors.invalidDeclaration("Definitions are only allowed at the top level", current());
+            throw errors.definitionsMustBeTopLevel(current());
         }
         Token define = expect(TokenType.T_DEFINE, "delulu");
         // In this case, not necessarily uppercase,
@@ -359,7 +379,7 @@ public class Parser {
             advance();
             value = expect(TokenType.T_STRING, "character");
             if (value.getValue().length() != 1) {
-                throw errors.invalidDeclaration("A char literal must contain exactly one character", value);
+                throw errors.charLiteralMustContainOneCharacter(value);
             }
             expect(TokenType.T_QUOTATION, "$");
             return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), TokenType.T_STRING);
@@ -380,13 +400,13 @@ public class Parser {
             }
             return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), dataType);
         }
-        throw errors.invalidDeclaration("Expected a literal value", value);
+        throw errors.literalExpected(value);
     }
 
     // reject a whole array where only a single value is needed
     private void rejectWholeArray(TreeNode node, Token error) {
         if (node.getGrammarType() == GrammarType.ARRAY_USED) {
-            throw errors.invalidDeclaration("A whole array cannot be used here. Use ~ to pick one element", error);
+            throw errors.wholeArrayNotAllowed(error);
         }
     }
 
@@ -416,7 +436,7 @@ public class Parser {
         // check if counter is declared
         Symbol counter = lookupVariable(name);
         if (counter.getType() != TokenType.T_INT || counter.isArray() || counter.isConstant()) {
-            throw errors.invalidDeclaration("Counter of farming loop must be an aura variable", name);
+            throw errors.loopCounterMustBeMutableInteger(name);
         }
         expect(TokenType.T_TO, "to");
         Token limit = expect(TokenType.T_INT_LIT, "integer");
@@ -448,7 +468,7 @@ public class Parser {
                 && selector.getDataType() != TokenType.T_FLOAT
                 && selector.getDataType() != TokenType.T_BOOLEAN
                 && selector.getDataType() != TokenType.T_STRING) {
-            throw errors.invalidDeclaration("Switch expression must be an integer, float, boolean, or char", current());
+            throw errors.invalidSwitchExpressionType(current());
         }
         // The selector is the first leaf of the switch statement,
         // followed by the cases and default
@@ -479,7 +499,7 @@ public class Parser {
                     // Check for duplicate case values, if it is a duplicate, throw an error
                     String caseKey = value.getDataType() + ":" + value.getTokenValue().getValue();
                     if (!caseValues.add(caseKey)) {
-                        throw errors.invalidDeclaration("Duplicate switch case value", value.getTokenValue());
+                        throw errors.duplicateSwitchCase(value.getTokenValue());
                     }
                     expect(TokenType.T_COLON, ":");
 
@@ -493,7 +513,7 @@ public class Parser {
                 } else if (checkType(TokenType.T_DEFAULT)) {
                     Token defaultToken = advance();
                     if (defaultSeen) {
-                        throw errors.invalidDeclaration("A switch can only have one default case", defaultToken);
+                        throw errors.multipleSwitchDefaults(defaultToken);
                     }
                     defaultSeen = true; // Flag it as seen to avoid more than one default
                     expect(TokenType.T_COLON, ":");
@@ -503,7 +523,7 @@ public class Parser {
                     leaves.add(new TreeNode(GrammarType.DEFAULT, defaultToken, defaultLeaves, null));
                     caseCount++; // Default is also counted as a case
                 } else {
-                    throw errors.invalidDeclaration("Expected a case or default label", current());
+                    throw errors.switchLabelExpected(current());
                 }
             }
             expect(TokenType.T_CLOSE_BRACKET, "seven");
@@ -515,7 +535,7 @@ public class Parser {
         }
 
         if (caseCount == 0) {
-            throw errors.invalidDeclaration("A switch must contain at least one case or default label", current());
+            throw errors.switchCaseRequired(current());
         }
         return new TreeNode(GrammarType.SWITCH, null, leaves, null);
     }
@@ -544,7 +564,7 @@ public class Parser {
                 || type == TokenType.T_QUOTATION) {
             return parseLiteral();
         }
-        throw errors.invalidDeclaration("Expected a literal or defined constant as the case value", value);
+        throw errors.switchValueExpected(value);
     }
 
     private TreeNode parseSwitchCaseBody() {
@@ -625,7 +645,7 @@ public class Parser {
         if (!match(TokenType.T_EQUAL_EQUAL)
                 && !match(TokenType.T_GREATER)
                 && !match(TokenType.T_GREAT_EQUAL)) {
-            throw errors.invalidDeclaration("Expected a comparison operator", current());
+            throw errors.comparisonOperatorExpected(current());
         }
         TreeNode right = parseExpression();
         rejectWholeArray(curr_tree, operator);
@@ -654,7 +674,7 @@ public class Parser {
         boolean isOrder = operator.getDatatype() == TokenType.T_GREATER
                 || operator.getDatatype() == TokenType.T_GREAT_EQUAL;
         if (isOrder && left != TokenType.T_INT && left != TokenType.T_FLOAT) {
-            throw errors.invalidDeclaration("lowdiff and highdiff can only compare numbers", operator);
+            throw errors.orderedComparisonRequiresNumbers(operator);
         }
     }
 
@@ -682,10 +702,42 @@ public class Parser {
             if (checkType(TokenType.T_EOF)) {
                 throw errors.unexpectedToken(TokenType.T_CLOSE_BRACKET, current());
             }
-            leaves.add(parseStatement());
+            int startPosition = pos;
+            try {
+                leaves.add(parseStatement());
+            } catch (ParserErrorHandler.ParserException exception) {
+                diagnostics.add(exception);
+                synchronizeStatement(startPosition);
+            }
         }
         expect(TokenType.T_CLOSE_BRACKET, "seven");
         return new TreeNode(GrammarType.BLOCK, null, leaves, null);
+    }
+
+    private void synchronizeTopLevel(int startPosition) {
+        if (pos == startPosition && !checkType(TokenType.T_EOF)) {
+            advance();
+        }
+        while (!checkType(TokenType.T_EOF)
+                && !checkType(TokenType.T_INCLUDE)
+                && !checkType(TokenType.T_DEFINE)
+                && !checkType(TokenType.T_STRUCT)
+                && !isTypeStart()) {
+            advance();
+        }
+    }
+
+    private void synchronizeStatement(int startPosition) {
+        if (pos == startPosition && !checkType(TokenType.T_EOF)
+                && !checkType(TokenType.T_CLOSE_BRACKET)) {
+            advance();
+        }
+        while (!checkType(TokenType.T_EOF)
+                && !checkType(TokenType.T_CLOSE_BRACKET)
+                && !checkType(TokenType.T_SEMICOLON)) {
+            advance();
+        }
+        match(TokenType.T_SEMICOLON);
     }
 
     // <statement> ::= <variable-declaration> | <assignment> | <if-statement>
@@ -726,7 +778,7 @@ public class Parser {
             case T_ABORT:
                 return parseExitOrAbort(TokenType.T_ABORT, GrammarType.ABORT, "crashout");
             default:
-                throw errors.invalidDeclaration("Expected a statement", current());
+                throw errors.statementExpected( current());
         }
     }
 
@@ -734,7 +786,7 @@ public class Parser {
         // The break statement can only be used inside a loop or switch
         Token dip = expect(TokenType.T_BREAK, "dip");
         if (loopDepth == 0 && switchDepth == 0) {
-            throw errors.invalidDeclaration("'dip' can only be used inside a loop or switch", dip);
+            throw errors.breakRequiresLoopOrSwitch(dip);
         }
         expect(TokenType.T_SEMICOLON, "slay");
         // The break statement does not have any leaves, so basically return an empty list
@@ -757,7 +809,7 @@ public class Parser {
         Symbol variable = lookupVariable(name);
         // A locked variable keeps the value it was declared with
         if (variable.isConstant()) {
-            throw errors.invalidConstant("Cannot assign a value to the constant '" + name.getValue() + "'", name);
+            throw errors.constantCannotBeAssigned(name);
         }
 
         GrammarType grammarType = GrammarType.ASSIGNMENT;
@@ -765,7 +817,7 @@ public class Parser {
             leaves.add(parseIndex(name, variable));
             grammarType = GrammarType.ARRAY_ASSIGNMENT;
         } else if (variable.isArray()) {
-            throw errors.invalidDeclaration("Cannot assign a whole array, use ~ to assign one element", name);
+            throw errors.wholeArrayCannotBeAssigned(name);
         }
         expect(TokenType.T_EQUAL, "homo");
         TreeNode value = parseExpression();
@@ -835,7 +887,7 @@ public class Parser {
             rejectWholeArray(value, serving);
             leaves.add(value);
             if (currentFunctionType == TokenType.T_VOID) {
-                throw errors.invalidFunction("A backrooms function cannot serve a value", serving);
+                throw errors.voidFunctionCannotReturnValue(serving);
             }
             if (value.getDataType() != currentFunctionType) {
                 throw errors.typeMismatch(currentFunctionType, value.getDataType(), serving);
@@ -871,17 +923,17 @@ public class Parser {
                 advance();
                 break;
             default:
-                throw errors.invalidDeclaration("Expected a type after the scan format specifier", formatType);
+                throw errors.scanTypeExpected(formatType);
         }
         expect(TokenType.T_QUOTATION, "$");
         expect(TokenType.T_COMMA, ",");
         Token name = expect(TokenType.T_IDENTIFIER, "identifier");
         Symbol variable = lookupVariable(name);
         if (variable.isConstant()) {
-            throw errors.invalidConstant("Cannot scan input into the constant '" + name.getValue() + "'", name);
+            throw errors.constantCannotBeScannedInto(name);
         }
         if (variable.isArray()) {
-            throw errors.invalidDeclaration("Cannot scan input into a whole array", name);
+            throw errors.wholeArrayCannotBeScannedInto(name);
         }
         if (variable.getType() != formatType.getDatatype()) {
             throw errors.typeMismatch(formatType.getDatatype(), variable.getType(), name);
@@ -917,7 +969,7 @@ public class Parser {
         TreeNode value = parseExpression();
 
         if (value.getGrammarType() == GrammarType.ARRAY_USED && value.getDataType() != TokenType.T_STRING) {
-            throw errors.invalidDeclaration("Only yeet arrays can be printed whole, use ~ to print one element", start);
+            throw errors.onlyStringArraysCanBePrintedWhole(start);
         }
 
         return value;
@@ -962,14 +1014,14 @@ public class Parser {
         if (match(TokenType.T_EQUAL)) {
             if (checkType(TokenType.T_QUOTATION)) {
                 if (!variable.isArray() || variable.getType() != TokenType.T_STRING) {
-                    throw errors.invalidDeclaration("Text can only be stored in a yeet array", name);
+                    throw errors.textRequiresStringArray(name);
                 }
                 value = parsePrintText();
                 int length = textLength(value);
                 if (variable.getArraySize() == -1) {
                     variable.setArraySize(length);
                 } else if (length > variable.getArraySize()) {
-                    throw errors.invalidDeclaration("The text does not fit in '" + name.getValue() + "'", name);
+                    throw errors.textDoesNotFitArray(name);
                 }
             } else {
                 value = parseExpression();
@@ -977,7 +1029,7 @@ public class Parser {
                 checkAssignment(variable, value.getDataType(), name);
             }
         } else if (isConstant) {
-            throw errors.invalidConstant("The constant '" + name.getValue() + "' must be initialized", name);
+            throw errors.constantMustBeInitialized(name);
         }
         expect(TokenType.T_SEMICOLON, "slay");
 
@@ -989,7 +1041,7 @@ public class Parser {
         }
 
         if (variable.getArraySize() == -1) {
-            throw errors.invalidDeclaration("The array '" + name.getValue() + "' needs a size", name);
+            throw errors.arraySizeRequired(name);
         }
 
         Token size = new Token(TokenType.T_INT_LIT, String.valueOf(variable.getArraySize()));
@@ -1119,9 +1171,7 @@ public class Parser {
             return type;
         }
 
-        throw errors.invalidDeclaration(
-                "Expected a number, variable, or an expression enclosed in parentheses",
-                current());
+        throw errors.expressionExpected(current());
     }
 
     // <index-value> ::= T_INT_LIT
@@ -1136,18 +1186,18 @@ public class Parser {
             // parseFactor already handles <identifier> <index> and four <expression> twenty
             TreeNode index = parseFactor();
             if (index.getGrammarType() == GrammarType.ARRAY_USED) {
-                throw errors.invalidDeclaration("A whole array cannot be used as an index", curr_token);
+                throw errors.wholeArrayCannotBeAnIndex(curr_token);
             }
             return index;
         }
-        throw errors.invalidDeclaration("Expected a number, variable or four...twenty after ~", current());
+        throw errors.arrayIndexExpected(current());
     }
 
     // <index> ::= T_ARRAY <index-value> | ε
     private TreeNode parseIndex(Token name, Symbol variable) {
         Token array = expect(TokenType.T_ARRAY, "~");
         if (!variable.isArray()) {
-            throw errors.invalidDeclaration("'" + name.getValue() + "' is not an array", name);
+            throw errors.valueIsNotAnArray(name);
         }
         TreeNode index = parseIndexValue();
 
@@ -1175,7 +1225,7 @@ public class Parser {
             leaves.add(parseBlockBody());
             // One of the requirements: "if it's giving, it has to serve" -> a function that is not backrooms must return a value
             if (currentFunctionType != TokenType.T_VOID && !servingSeen) {
-                throw errors.invalidFunction("The function '" + name.getValue() + "' must serve a value", name);
+                throw errors.functionMustReturnValue(name);
             }
             return new TreeNode(GrammarType.FUNCTION_DECLARE, name, leaves, type.getDatatype());
         } finally {

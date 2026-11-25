@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 /*
 Enumeration on the type of errors that can occur during parsing
@@ -19,6 +20,7 @@ public class ParserErrorHandler {
     // Static means that this class is associated with the outer class, and can be used without an instance of ParserErrorHandler
     public static final class ParserException extends RuntimeException {
         private final ErrorKind errorKind;
+        private final String image;
 
         /*
         @objective: Constructs a new ParserException with the specified error kind and message.
@@ -27,10 +29,11 @@ public class ParserErrorHandler {
             message: A detailed message describing the error (String)
         @return: None
          */
-        private ParserException(ErrorKind errorKind, String message) {
+        private ParserException(ErrorKind errorKind, String message, String image) {
             // Call the constructor of the superclass (RuntimeException) with the message
             super(message);
             this.errorKind = errorKind; // Whatever kind of error it is
+            this.image = image;
         }
 
         /*
@@ -40,6 +43,10 @@ public class ParserErrorHandler {
          */
         public ErrorKind getErrorKind() {
             return errorKind;
+        }
+
+        private String getImage() {
+            return image;
         }
     }
 
@@ -65,8 +72,7 @@ public class ParserErrorHandler {
                 || tokenType == TokenType.T_STRING
                 || (allowVoid && tokenType == TokenType.T_VOID);
         if (!valid) {
-            throw error(ErrorKind.INVALID_TYPE,
-                    "Invalid type '" + type.getValue() + "'", type);
+            throw invalidType(type);
         }
     }
 
@@ -79,13 +85,13 @@ public class ParserErrorHandler {
     public void validateIdentifier(Token identifier) {
         // Check if the token is null
         if (identifier == null) {
-            throw error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier", null);
+            throw error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier ", null);
         }
         // Check the type and value of the token to ensure it is a valid identifier
         if (identifier.getDatatype() != TokenType.T_IDENTIFIER
                 || identifier.getValue() == null
                 || !identifier.getValue().matches("[A-Za-z_][A-Za-z0-9_]*")) {
-            throw error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier", identifier);
+            throw invalidIdentifier(identifier);
         }
     }
 
@@ -96,7 +102,7 @@ public class ParserErrorHandler {
     @return: A ParserException representing the invalid type error
      */
     public ParserException invalidType(Token token) {
-        return error(ErrorKind.INVALID_TYPE, "Invalid type", token);
+        return error(ErrorKind.INVALID_TYPE, "Invalid type '" + token.getValue() + "'", token);
     }
 
     /*
@@ -106,60 +112,178 @@ public class ParserErrorHandler {
     @return: A ParserException representing the invalid identifier error
      */
     public ParserException invalidIdentifier(Token token) {
-        return error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier", token);
+        return error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier" + " in line " + token.getLine(), token);
     }
 
-    /*
-    @objective: Creates a ParserException for an invalid declaration error with
-    the given details and token.
-    @parameters:
-        details: Additional details about the invalid declaration (String)
-        token: The token that caused the invalid declaration error (Token)
-    @return: A ParserException representing the invalid declaration error
-     */
-    public ParserException invalidDeclaration(String details, Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, details, token);
+    public ParserException expectedGlobalDeclaration(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Expected global variable or function" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException functionUsedAsVariable(Token token) {
+        return error(ErrorKind.INVALID_FUNCTION,
+                "'" + token.getValue() + "' is a function, not a variable" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException arithmeticRequiresNumbers(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Arithmetic operations need numbers" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException multipleMainFunctions(Token token) {
+        return error(ErrorKind.INVALID_FUNCTION, "Multiple prime functions found " + " in line " + token.getLine(), token);
+    }
+
+    public ParserException unknownImport(Token token) {
+        return error(ErrorKind.INVALID_IMPORT, "Unknown include '" + token.getValue() + "'" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException expectedImportToken(TokenType expected, Token actual) {
+        return error(ErrorKind.INVALID_IMPORT, "Expected token of type " + expected, actual);
+    }
+
+    public ParserException definitionsMustBeTopLevel(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Definitions are only allowed at the top level" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException charLiteralMustContainOneCharacter(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "A char literal must contain exactly one character" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException literalExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Expected a literal value" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException wholeArrayNotAllowed(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "A whole array cannot be used here. Use ~ to pick one element" + "in line " + token.getLine(), token);
+    }
+
+    public ParserException loopCounterMustBeMutableInteger(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Counter of farming loop must be an aura variable" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException invalidSwitchExpressionType(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Switch expression must be an integer, float, boolean, or char" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException duplicateSwitchCase(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Duplicate switch case value" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException multipleSwitchDefaults(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "A switch can only have one default case" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException switchLabelExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Expected a case or default label", token);
+    }
+
+    public ParserException switchCaseRequired(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "A switch must contain at least one case or default label" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException switchValueExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Expected a literal or defined constant as the case value", token);
+    }
+
+    public ParserException comparisonOperatorExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Expected a comparison operator" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException orderedComparisonRequiresNumbers(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "lowdiff and highdiff can only compare numbers" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException statementExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Error parsing the statement" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException breakRequiresLoopOrSwitch(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "'dip' can only be used inside a loop or switch" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException constantCannotBeAssigned(Token token) {
+        return error(ErrorKind.INVALID_CONSTANT,
+                "Cannot assign a value to the constant '" + token.getValue() + "'" + "in line " + token.getLine(), token);
+    }
+
+    public ParserException wholeArrayCannotBeAssigned(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Cannot assign a whole array, use ~ to assign one element" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException voidFunctionCannotReturnValue(Token token) {
+        return error(ErrorKind.INVALID_FUNCTION, "A backrooms function cannot serve a value" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException scanTypeExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Expected a type after the scan format specifier" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException constantCannotBeScannedInto(Token token) {
+        return error(ErrorKind.INVALID_CONSTANT,
+                "Cannot scan input into the constant '" + token.getValue() + "'" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException wholeArrayCannotBeScannedInto(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Cannot scan input into a whole array" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException onlyStringArraysCanBePrintedWhole(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Only yeet arrays can be printed whole, use ~ to print one element" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException textRequiresStringArray(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Text can only be stored in a yeet array" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException textDoesNotFitArray(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "The text does not fit in '" + token.getValue() + "'" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException constantMustBeInitialized(Token token) {
+        return error(ErrorKind.INVALID_CONSTANT,
+                "The constant '" + token.getValue() + "' must be initialized" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException arraySizeRequired(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "The array '" + token.getValue() + "' needs a size" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException expressionExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Expected a number, variable, or an expression enclosed in parentheses", token);
+    }
+
+    public ParserException wholeArrayCannotBeAnIndex(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "A whole array cannot be used as an index" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException arrayIndexExpected(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION,
+                "Expected a number, variable or four...twenty after ~", token);
+    }
+
+    public ParserException valueIsNotAnArray(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "'" + token.getValue() + "' is not an array" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException functionMustReturnValue(Token token) {
+        return error(ErrorKind.INVALID_FUNCTION,
+                "The function '" + token.getValue() + "' must serve a value" + " in line " + token.getLine(), token);
     }
 
     public ParserException unexpectedToken(TokenType expected, Token actual) {
         return error(ErrorKind.UNEXPECTED_TOKEN,
-                "Expected " + expected + " but found " + actual.getDatatype(), actual);
-    }
-
-    /*
-    @objective: Creates a ParserException for an invalid import error with
-    the given details and token.
-    @parameters:
-        details: Additional details about the invalid import (String)
-        token: The token that caused the invalid import error (Token)
-    @return: A ParserException representing the invalid import error
-     */
-    public ParserException invalidImport(String details, Token token) {
-        return error(ErrorKind.INVALID_IMPORT, details, token);
-    }
-
-    /*
-    @objective: Creates a ParserException for an invalid struct error
-    with the given details and token.
-    @parameters:
-        details: Additional details about the invalid struct (String)
-        token: The token that caused the invalid struct error (Token)
-    @return: A ParserException representing the invalid struct error
-     */
-    public ParserException invalidStruct(String details, Token token) {
-        return error(ErrorKind.INVALID_STRUCT, details, token);
-    }
-
-    /*
-    @objective: Creates a ParserException for an invalid function error
-    with the given details and token.
-    @parameters:
-        details: Additional details about the invalid function (String)
-        token: The token that caused the invalid function error (Token)
-    @return: A ParserException representing the invalid function error
-     */
-    public ParserException invalidFunction(String details, Token token) {
-        return error(ErrorKind.INVALID_FUNCTION, details, token);
+                "Expected " + expected + " but found " + actual.getDatatype() + " in line " + actual.getLine(), actual);
     }
 
     /*
@@ -171,19 +295,7 @@ public class ParserErrorHandler {
      */
     public ParserException duplicateDeclaration(Token identifier) {
         return error(ErrorKind.DUPLICATE_DECLARATION,
-                "Duplicate declaration of '" + identifier.getValue() + "'", identifier);
-    }
-
-    /*
-    @objective: Creates a ParserException for an invalid use of a constant (locked)
-    with the given details and token.
-    @parameters:
-        details: Additional details about the invalid use of the constant (String)
-        token: The token of the constant (Token)
-    @return: A ParserException representing the invalid constant error
-     */
-    public ParserException invalidConstant(String details, Token token) {
-        return error(ErrorKind.INVALID_CONSTANT, details, token);
+                "Duplicate declaration of '" + identifier.getValue() + "'" + "in line " + identifier.getLine(), identifier);
     }
 
     /*
@@ -197,7 +309,8 @@ public class ParserErrorHandler {
      */
     public ParserException typeMismatch(TokenType expected, TokenType found, Token token) {
         return error(ErrorKind.INVALID_TYPE,
-                "Type mismatch: expected " + typeName(expected) + " but found " + typeName(found), token);
+                "Type mismatch: expected " + typeName(expected) + " but found " + typeName(found) + " in line " + token.getLine(),
+                token);
     }
 
     /*
@@ -236,18 +349,6 @@ public class ParserErrorHandler {
     }
 
     /*
-    @objective: Creates a ParserException for a segmentation fault
-    error with the given details and token.
-    @parameters:
-        details: Additional details about the segmentation fault (String)
-        token: The token that caused the segmentation fault error (Token)
-    @return: A ParserException representing the segmentation fault error
-     */
-    public ParserException segmentationFault(String details, Token token) {
-        return error(ErrorKind.SEGMENTATION_FAULT, details, token);
-    }
-
-    /*
     @objective: Displays a success message indicating that parsing completed successfully.
     @parameters: None
     @return: None
@@ -255,6 +356,16 @@ public class ParserErrorHandler {
     public void showSuccess() {
         showImage("code_works.png", "Success",
                 "Parsing completed successfully.", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public void showErrors(List<ParserException> diagnostics) {
+        StringBuilder message = new StringBuilder();
+        for (int i = 0; i < diagnostics.size(); i++) {
+            message.append(i + 1).append(". ")
+                    .append(diagnostics.get(i).getMessage()).append("<br>");
+        }
+        showImage(diagnostics.get(0).getImage(), "Parser errors",
+                "<html>" + message + "</html>", JOptionPane.ERROR_MESSAGE);
     }
 
     /*
@@ -270,6 +381,9 @@ public class ParserErrorHandler {
         // If there is no token, then provide an approximate location
         if (token != null) {
             message += " near '" + token.getValue() + "'";
+            if (token.getLine() > 0) {
+                message += " in line " + token.getLine();
+            }
         }
         String image = "error_message.png";
         if (kind == ErrorKind.UNRECOGNIZED_VARIABLE) {
@@ -285,8 +399,7 @@ public class ParserErrorHandler {
         } else if (kind == ErrorKind.INVALID_IDENTIFIER) {
             image = "invalid_ID.png";
         }
-        showImage(image, "Parser error", message, JOptionPane.ERROR_MESSAGE);
-        return new ParserException(kind, message);
+        return new ParserException(kind, message, image);
     }
 
     /*
