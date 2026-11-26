@@ -44,7 +44,7 @@ public class Parser {
     // *****************
     // HELPERS
     // *****************
-    
+
     public TreeNode getRootAST() {
         return rootAST;
     }
@@ -961,7 +961,7 @@ public class Parser {
 
     // <print-item> ::= <print-text> | <expression>
     private TreeNode parsePrintItem() {
-        if (checkType(TokenType.T_QUOTATION)) {
+        if (checkType(TokenType.T_STRING_LIT)) {
             return parsePrintText();
         }
 
@@ -979,11 +979,8 @@ public class Parser {
     // <text> ::= T_STRING <text> | ε
     private TreeNode parsePrintText() {
         List<TreeNode> leaves = new ArrayList<>();
-        expect(TokenType.T_STRING_LIT, "$string$");
-//        while (checkType(TokenType.T_STRING)) {
-//            Token text = advance();
-//            leaves.add(new TreeNode(GrammarType.VALUE, text, new ArrayList<>(), TokenType.T_STRING));
-//        }
+        Token text = expect(TokenType.T_STRING_LIT, "$string$");
+        leaves.add(new TreeNode(GrammarType.VALUE, text, new ArrayList<>(), TokenType.T_STRING));
 
         return new TreeNode(GrammarType.TEXT, null, leaves, TokenType.T_STRING);
     }
@@ -1012,7 +1009,7 @@ public class Parser {
 
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
-            if (checkType(TokenType.T_QUOTATION)) {
+            if (checkType(TokenType.T_STRING_LIT)) {
                 if (!variable.isArray() || variable.getType() != TokenType.T_STRING) {
                     throw errors.textRequiresStringArray(name);
                 }
@@ -1055,16 +1052,8 @@ public class Parser {
     }
 
     private int textLength(TreeNode text) {
-        int length = 0;
-        for (TreeNode word : text.getLeaves()) {
-            length += word.getTokenValue().getValue().length();
-        }
-
-        if (text.getLeaves().size() > 1) {
-            length += text.getLeaves().size() - 1;
-        }
-
-        return length;
+        String value = text.getLeaves().getFirst().getTokenValue().getValue();
+        return value.length() - 2;
     }
 
     // <expression> ::= <term> <expression_list>

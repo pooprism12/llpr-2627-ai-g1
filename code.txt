@@ -1,9 +1,13 @@
 aura prime four twenty six
-    aura x homo 2 + 3 slay
-    aura y homo 10 - 3 - 2 slay
-    aura z homo 2 + four 3 * 4 twenty slay
 
+    yap $Hello$ slay
+    yap $ Hello $ slay
+    yap $Hello world$ slay
+    yap $Hello$, $World$ slay
+    yeet w ~ homo $hi$ slay
 
+    aura t homo 5 slay
+    yap $$ , t slay
 
     serving 0 slay
 seven

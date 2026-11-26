@@ -44,6 +44,19 @@ public class Scanner {
             }
             begin_index = i;
             int tokenLine = line;
+
+            // read from $ to the next $, including the spaces
+            if (input.charAt(i) == '$' && i + 1 < input.length() && !Character.isWhitespace(input.charAt(i + 1))){
+                int close = input.indexOf('$', i + 1);
+                if (close == -1) {
+                    tokens.add(new Token(TokenType.T_ERROR, input.substring(i), tokenLine));
+                    break;
+                }
+                tokens.add(new Token(TokenType.T_STRING_LIT, input.substring(i, close + 1), tokenLine));
+                i = close + 1;
+                continue;
+            }
+
             while (i < input.length() && !Character.isWhitespace(input.charAt(i))) {  // línea 39
                 i++;
             }
