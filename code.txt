@@ -1,10 +1,14 @@
 aura prime four twenty six
 
     yap $Hello$ slay
-    yap $ Hello $ slay
     yap $Hello world$ slay
     yap $Hello$, $World$ slay
+
     yeet w ~ homo $hi$ slay
+    yap $$ , w slay
+
+    aura nums ~ 5 homo six 1, 2, 3, 4, 5 seven slay
+    yap $$ , nums ~ 2 slay
 
     aura t homo 5 slay
     yap $$ , t slay

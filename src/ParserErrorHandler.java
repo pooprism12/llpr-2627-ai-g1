@@ -258,6 +258,16 @@ public class ParserErrorHandler {
                 "The array '" + token.getValue() + "' needs a size" + " in line " + token.getLine(), token);
     }
 
+    public ParserException listRequiresArray(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "A list of values can only initialize an array, but '" +
+                token.getValue() + "' is not an array" + " in line " + token.getLine(), token);
+    }
+
+    public ParserException tooManyArrayValues(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "Too many values for the array '"
+                + token.getValue() + "'" + " in line " + token.getLine(), token);
+    }
+
     public ParserException expressionExpected(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
                 "Expected a number, variable, or an expression enclosed in parentheses", token);

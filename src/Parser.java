@@ -1009,7 +1009,12 @@ public class Parser {
 
         // homo is equal sign
         if (match(TokenType.T_EQUAL)) {
-            if (checkType(TokenType.T_STRING_LIT)) {
+            if (checkType(TokenType.T_OPEN_BRACKET)) {
+                if (!variable.isArray()) {
+                    throw errors.listRequiresArray(name);
+                }
+                value = parseArrayInit(variable, name);
+            } else if (checkType(TokenType.T_STRING_LIT)) {
                 if (!variable.isArray() || variable.getType() != TokenType.T_STRING) {
                     throw errors.textRequiresStringArray(name);
                 }
@@ -1049,6 +1054,11 @@ public class Parser {
         }
 
         return new TreeNode(GrammarType.ARRAY_DECLARE, name, leaves, variable.getType());
+    }
+    
+    private TreeNode parseArrayInit(Symbol variable, Token name) {
+
+
     }
 
     private int textLength(TreeNode text) {
