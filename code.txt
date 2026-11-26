@@ -1,17 +1,12 @@
 aura prime four twenty six
+    aura nums ~ homo six 1 , 2 , 3 seven slay
+    aura i homo 0 slay
 
-    yap $Hello$ slay
-    yap $Hello world$ slay
-    yap $Hello$, $World$ slay
+    aura nums2 ~ homo six seven slay
 
-    yeet w ~ homo $hi$ slay
-    yap $$ , w slay
-
-    aura nums ~ 5 homo six 1, 2, 3, 4, 5 seven slay
-    yap $$ , nums ~ 2 slay
-
-    aura t homo 5 slay
-    yap $$ , t slay
+    farming i to 3 six
+        yap $$ , nums ~ i slay
+    seven
 
     serving 0 slay
 seven

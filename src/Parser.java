@@ -1060,12 +1060,16 @@ public class Parser {
     private TreeNode parseArrayInit(Symbol variable, Token name) {
         List <TreeNode> values = new ArrayList<>();
         Token open_bracket = expect(TokenType.T_OPEN_BRACKET, "six");
-        do {
-            TreeNode value = parseExpression();
-            rejectWholeArray(value, name);
-            checkAssignment(variable, value.getDataType(), name);
-            values.add(value);
-        } while (match(TokenType.T_SEMICOLON));
+
+        if (!checkType(TokenType.T_OPEN_BRACKET)) {
+            do {
+                TreeNode value = parseExpression();
+                rejectWholeArray(value, name);
+                checkAssignment(variable, value.getDataType(), name);
+                values.add(value);
+            } while (match(TokenType.T_COMMA));
+        }
+        expect(TokenType.T_CLOSE_BRACKET, "seven");
 
         // check if we set a size for the array
         if (variable.getArraySize() == -1) {
@@ -1076,6 +1080,7 @@ public class Parser {
 
         return new TreeNode(GrammarType.ARRAY_INIT, open_bracket, values, variable.getType());
     }
+
 
     private int textLength(TreeNode text) {
         String value = text.getLeaves().getFirst().getTokenValue().getValue();
