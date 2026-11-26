@@ -1055,10 +1055,10 @@ public class Parser {
 
         return new TreeNode(GrammarType.ARRAY_DECLARE, name, leaves, variable.getType());
     }
-    
+
     private TreeNode parseArrayInit(Symbol variable, Token name) {
-
-
+        System.out.println("Hello Please Remove me");
+        throw new UnsupportedOperationException();
     }
 
     private int textLength(TreeNode text) {
