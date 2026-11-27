@@ -53,6 +53,12 @@ public class Scanner {
                     break;
                 }
                 tokens.add(new Token(TokenType.T_STRING_LIT, input.substring(i, close + 1), tokenLine));
+                // Count the line breaks inside the string, so that the next tokens keep the right line
+                for (int k = i; k <= close; k++) {
+                    if (input.charAt(k) == '\n') {
+                        line++;
+                    }
+                }
                 i = close + 1;
                 continue;
             }
@@ -108,8 +114,12 @@ public class Scanner {
         }
         else {
             final_token_type = dfaTable.acceptToken(state);
+            // The word ended in a non-final state (ex "3."), so it is not a valid token
+            if (final_token_type == null) {
+                return new Token(TokenType.T_NO_STATE, token_string, line);
+            }
             lastAcceptedType = new Token(final_token_type, token_string, line);
-        }//depends on the hash table implementation of csv function
+        }
         return lastAcceptedType;
     }
 

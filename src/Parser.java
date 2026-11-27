@@ -1,6 +1,5 @@
 import java.io.*;
 import java.util.*;
-import java.util.List;
 
 public class Parser {
     private int pos = 0;
@@ -44,6 +43,24 @@ public class Parser {
     // *****************
     // HELPERS
     // *****************
+
+    /*
+    @objective: Reports every word the scanner could not recognize before parsing.
+    If there is any, the parsing is not done, because the tokens are not valid.
+    @parameters: None
+    @return: None
+     */
+    private void checkLexicalErrors() {
+        for (Token token : tokens) {
+            if (token.getDatatype() == TokenType.T_NO_STATE || token.getDatatype() == TokenType.T_ERROR) {
+                diagnostics.add(errors.lexicalError(token));
+            }
+        }
+        if (!diagnostics.isEmpty()) {
+            errors.showErrors(diagnostics);
+            throw diagnostics.get(0);
+        }
+    }
 
     public TreeNode getRootAST() {
         return rootAST;
@@ -247,6 +264,7 @@ public class Parser {
     }
 
     private void parseCode() {
+        checkLexicalErrors();
         List<TreeNode> leaves = new ArrayList<>();
         while (checkType(TokenType.T_INCLUDE)) {
             int startPosition = pos;
@@ -1143,6 +1161,27 @@ public class Parser {
     // Returns the type of the factor
     private TreeNode parseFactor() {
         Token curr_token = current();
+        // <factor> ::= T_MINUS <factor> : unary minus, built as "0 - factor"
+        // so that the TAC can treat it as a normal subtraction
+        if (checkType(TokenType.T_MINUS)) {
+            Token minus = advance();
+            TreeNode operand = parseFactor();
+            rejectWholeArray(operand, minus);
+            TokenType type = operand.getDataType();
+            if (type != TokenType.T_INT && type != TokenType.T_FLOAT) {
+                throw errors.arithmeticRequiresNumbers(minus);
+            }
+            // The zero has the same type as the operand (strict typing: no int/float mixing)
+            Token zero;
+            if (type == TokenType.T_INT) {
+                zero = new Token(TokenType.T_INT_LIT, "0", minus.getLine());
+            } else {
+                zero = new Token(TokenType.T_FLOAT_LIT, "0.0", minus.getLine());
+            }
+            TreeNode zeroNode = new TreeNode(GrammarType.VALUE, zero, new ArrayList<>(), type);
+            return createSubTree(minus, operand, type, zeroNode, GrammarType.EXPRESSION);
+        }
+
         if (match(TokenType.T_INT_LIT)) {
             return new TreeNode(GrammarType.VALUE, curr_token, new ArrayList<>(), TokenType.T_INT);
         }
