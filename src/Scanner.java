@@ -53,6 +53,12 @@ public class Scanner {
                     break;
                 }
                 tokens.add(new Token(TokenType.T_STRING_LIT, input.substring(i, close + 1), tokenLine));
+                // Count the line breaks inside the string, so that the next tokens keep the right line
+                for (int k = i; k <= close; k++) {
+                    if (input.charAt(k) == '\n') {
+                        line++;
+                    }
+                }
                 i = close + 1;
                 continue;
             }
