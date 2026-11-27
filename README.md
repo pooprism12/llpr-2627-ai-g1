@@ -25,6 +25,17 @@ seven
 
 `prime` identifies the main function. Additional language examples and negative test cases are available in `test_snippets/test-codes-for-the-parser.txt`.
 
+## Lexical rules
+
+- Every word must be separated by spaces (`x + 1`, not `x+1`).
+- **Strings**: a `$` immediately followed by a non-space character opens a string,
+  which ends at the next `$` and may contain spaces and line breaks: `$Hello World$`.
+- A `$` followed by a space is a separate symbol (T_QUOTATION), used by `fanumtax $ stdio.h $`
+  and `gimme $ % aura $ , x slay`. Because of this, `$ Hello$` is **not** a string.
+- **Negative numbers**: use the unary minus with a space: `- 5`, `- x`. `-5` is a lexical error.
+- Any word the DFA does not recognize (e.g. `3.`, `12abc`, `@`) is reported as a LEXICAL_ERROR
+  with its line, and the program is not parsed.
+
 ## Project structure
 
 ```text
