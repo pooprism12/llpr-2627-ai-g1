@@ -1,12 +1,51 @@
-aura prime four twenty six
-    aura nums ~ homo six 1 , 2 , 3 seven slay
-    aura i homo 0 slay
+aura sq four aura x twenty six
+    serving x * x slay
+seven
 
-    aura nums2 ~ homo six seven slay
+aura add four aura a , aura b twenty six
+    serving a + b slay
+seven
 
-    farming i to 3 six
-        yap $$ , nums ~ i slay
+aura fact four aura n twenty six
+    tung four 1 highdiff n twenty six
+        serving 1 slay
     seven
+    sahur six
+        serving n * fact four n - 1 twenty slay
+    seven
+seven
 
+fr? isBig four aura n twenty six
+    tung four n highdiff 10 twenty six
+        serving nocap slay
+    seven
+    sahur six
+        serving cap slay
+    seven
+seven
+
+aura first four aura xs ~ twenty six
+    serving xs ~ 0 slay
+seven
+
+backrooms hello four twenty six
+    yap $Hello from a function$ slay
+seven
+
+aura prime four twenty six
+    aura nums ~ 3 homo six 7 , 8 , 9 seven slay
+    aura y homo sq four 3 twenty slay
+    aura z homo add four y , 2 twenty * 2 slay
+    aura w homo add four sq four 2 twenty , add four 1 , 1 twenty twenty slay
+    aura f homo fact four 5 twenty slay
+    aura start homo first four nums twenty slay
+    hello four twenty slay
+    tung four isBig four f twenty twinning nocap twenty six
+        yap $big: $ , f slay
+    seven
+    sahur six
+        yap $small: $ , f slay
+    seven
+    yap $sq = $ , sq four 4 twenty , $and add = $ , add four 1 , 2 twenty slay
     serving 0 slay
 seven

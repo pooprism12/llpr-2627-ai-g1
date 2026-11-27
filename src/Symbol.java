@@ -1,3 +1,6 @@
+import java.util.ArrayList;
+import java.util.List;
+
 /*
 Entry of the symbol table: all the information we need to know about a declared identifier
  */
@@ -64,5 +67,9 @@ public class Symbol {
         }
         return kind + " " + constant + type + " " + name;
     }
+
+    private List<Symbol> parameters = new ArrayList<>();
+    public List<Symbol> getParameters() { return parameters; };
+    public void setParameters(List<Symbol> parameters ) { this.parameters = parameters; }
 
 }
