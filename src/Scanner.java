@@ -108,8 +108,12 @@ public class Scanner {
         }
         else {
             final_token_type = dfaTable.acceptToken(state);
+            // The word ended in a non-final state (ex "3."), so it is not a valid token
+            if (final_token_type == null) {
+                return new Token(TokenType.T_NO_STATE, token_string, line);
+            }
             lastAcceptedType = new Token(final_token_type, token_string, line);
-        }//depends on the hash table implementation of csv function
+        }
         return lastAcceptedType;
     }
 
