@@ -1,6 +1,5 @@
 import java.io.*;
 import java.util.*;
-import java.util.List;
 
 public class Parser {
     private int pos = 0;
@@ -44,6 +43,24 @@ public class Parser {
     // *****************
     // HELPERS
     // *****************
+
+    /*
+    @objective: Reports every word the scanner could not recognize before parsing.
+    If there is any, the parsing is not done, because the tokens are not valid.
+    @parameters: None
+    @return: None
+     */
+    private void checkLexicalErrors() {
+        for (Token token : tokens) {
+            if (token.getDatatype() == TokenType.T_NO_STATE || token.getDatatype() == TokenType.T_ERROR) {
+                diagnostics.add(errors.lexicalError(token));
+            }
+        }
+        if (!diagnostics.isEmpty()) {
+            errors.showErrors(diagnostics);
+            throw diagnostics.get(0);
+        }
+    }
 
     public TreeNode getRootAST() {
         return rootAST;
@@ -247,6 +264,7 @@ public class Parser {
     }
 
     private void parseCode() {
+        checkLexicalErrors();
         List<TreeNode> leaves = new ArrayList<>();
         while (checkType(TokenType.T_INCLUDE)) {
             int startPosition = pos;

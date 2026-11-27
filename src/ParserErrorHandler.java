@@ -359,6 +359,19 @@ public class ParserErrorHandler {
     }
 
     /*
+    @objective: Creates the error for a word that the scanner could not recognize
+    @parameters:
+        token: The T_NO_STATE or T_ERROR token returned by the scanner (Token)
+    @return: A ParserException describing the lexical error
+     */
+    public ParserException lexicalError(Token token) {
+        if (token.getValue().startsWith("$")) {
+            return error(ErrorKind.LEXICAL_ERROR, "String not closed, missing the final '$'", token);
+        }
+        return error(ErrorKind.LEXICAL_ERROR, "Invalid word, it does not belong to the language", token);
+    }
+
+    /*
     @objective: Displays a success message indicating that parsing completed successfully.
     @parameters: None
     @return: None
