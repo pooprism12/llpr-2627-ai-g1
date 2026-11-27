@@ -1056,7 +1056,6 @@ public class Parser {
         return new TreeNode(GrammarType.ARRAY_DECLARE, name, leaves, variable.getType());
     }
 
-    //
     private TreeNode parseArrayInit(Symbol variable, Token name) {
         List <TreeNode> values = new ArrayList<>();
         Token open_bracket = expect(TokenType.T_OPEN_BRACKET, "six");
