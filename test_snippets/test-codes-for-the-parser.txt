@@ -319,3 +319,10 @@ aura prime four twenty six
     serving 3.4 slay
 
 # END multiple-errors
+
+# BEGIN void-variable
+aura prime four twenty six
+    backrooms nothing slay
+    serving 0 slay
+seven
+# END void-variable

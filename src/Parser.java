@@ -321,6 +321,7 @@ public class Parser {
                         primeSeen = true;
                     }
                 } else {
+                    rejectVoid(type);
                     Symbol symbol = declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
                     parseArraySuffix(symbol);
                     leaves.add(parseVarDeclare(name, isConstant));
@@ -768,6 +769,7 @@ public class Parser {
         if (isTypeStart()) {
             boolean isConstant = checkType(TokenType.T_CONSTANT);
             Token type = parseType();
+            rejectVoid(type);
             Token name = expect(TokenType.T_IDENTIFIER, "a variable name");
             Symbol symbol = declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
             parseArraySuffix(symbol);
@@ -1020,6 +1022,19 @@ public class Parser {
         Token type = current();
         errors.validateType(type, !isConstant);
         return advance();
+    }
+
+    /*
+    @objective: backrooms (void) is only valid as the return type of a function,
+    so a variable, a parameter or a struct field cannot be declared with it
+    @parameters:
+        type: Token with the declared type (Token)
+    @return: None
+     */
+    private void rejectVoid(Token type) {
+        if (type.getDatatype() == TokenType.T_VOID) {
+            throw errors.invalidType(type);
+        }
     }
 
     // <variable-declaration> ::= <type> <identifier> <array-suffix> T_SEMICOLON
@@ -1379,6 +1394,7 @@ public class Parser {
                 // Check if the field is a constant or not
                 boolean isConstant = checkType(TokenType.T_CONSTANT);
                 Token type = parseType();
+                rejectVoid(type);
                 Token var = expect(TokenType.T_IDENTIFIER, "name");
                 // declare the field
                 declareSymbol(var, type, SymbolKind.VARIABLE, isConstant);
@@ -1416,6 +1432,7 @@ public class Parser {
     private TreeNode parseParameter() {
         boolean isConstant = checkType(TokenType.T_CONSTANT);
         Token type = parseType();
+        rejectVoid(type);
         Token name = expect(TokenType.T_IDENTIFIER, "a parameter name");
         Symbol symbol = declareSymbol(name, type, SymbolKind.PARAMETER, isConstant);
 

@@ -96,6 +96,11 @@ public class ParserTestFailure {
     void reportsMultipleErrorsInOneFunction() throws IOException{
         assertSnippetError("multiple-errors", ErrorKind.UNRECOGNIZED_VARIABLE);
     }
+    
+    @Test
+    void voidVariableSnippet() throws IOException {
+        assertSnippetError("void-variable", ErrorKind.INVALID_TYPE);
+    }
 
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
     // when parsing a code snippet with an error

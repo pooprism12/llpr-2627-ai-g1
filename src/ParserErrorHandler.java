@@ -112,28 +112,28 @@ public class ParserErrorHandler {
     @return: A ParserException representing the invalid identifier error
      */
     public ParserException invalidIdentifier(Token token) {
-        return error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier", token);
     }
 
     public ParserException expectedGlobalDeclaration(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Expected global variable or function" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Expected global variable or function", token);
     }
 
     public ParserException functionUsedAsVariable(Token token) {
         return error(ErrorKind.INVALID_FUNCTION,
-                "'" + token.getValue() + "' is a function, not a variable" + " in line " + token.getLine(), token);
+                "'" + token.getValue() + "' is a function, not a variable", token);
     }
 
     public ParserException arithmeticRequiresNumbers(Token token) {
-        return error(ErrorKind.INVALID_TYPE, "Arithmetic operations need numbers" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_TYPE, "Arithmetic operations need numbers", token);
     }
 
     public ParserException multipleMainFunctions(Token token) {
-        return error(ErrorKind.INVALID_FUNCTION, "Multiple prime functions found " + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_FUNCTION, "Multiple prime functions found", token);
     }
 
     public ParserException unknownImport(Token token) {
-        return error(ErrorKind.INVALID_IMPORT, "Unknown include '" + token.getValue() + "'" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_IMPORT, "Unknown include '" + token.getValue() + "'", token);
     }
 
     public ParserException expectedImportToken(TokenType expected, Token actual) {
@@ -141,38 +141,38 @@ public class ParserErrorHandler {
     }
 
     public ParserException definitionsMustBeTopLevel(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Definitions are only allowed at the top level" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Definitions are only allowed at the top level", token);
     }
 
     public ParserException charLiteralMustContainOneCharacter(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "A char literal must contain exactly one character" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "A char literal must contain exactly one character", token);
     }
 
     public ParserException literalExpected(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Expected a literal value" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Expected a literal value", token);
     }
 
     public ParserException wholeArrayNotAllowed(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "A whole array cannot be used here. Use ~ to pick one element" + "in line " + token.getLine(), token);
+                "A whole array cannot be used here. Use ~ to pick one element", token);
     }
 
     public ParserException loopCounterMustBeMutableInteger(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "Counter of farming loop must be an aura variable" + " in line " + token.getLine(), token);
+                "Counter of farming loop must be an aura variable", token);
     }
 
     public ParserException invalidSwitchExpressionType(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "Switch expression must be an integer, float, boolean, or char" + " in line " + token.getLine(), token);
+                "Switch expression must be an integer, float, boolean, or char", token);
     }
 
     public ParserException duplicateSwitchCase(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Duplicate switch case value" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Duplicate switch case value", token);
     }
 
     public ParserException multipleSwitchDefaults(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "A switch can only have one default case" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "A switch can only have one default case", token);
     }
 
     public ParserException switchLabelExpected(Token token) {
@@ -181,7 +181,7 @@ public class ParserErrorHandler {
 
     public ParserException switchCaseRequired(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "A switch must contain at least one case or default label" + " in line " + token.getLine(), token);
+                "A switch must contain at least one case or default label", token);
     }
 
     public ParserException switchValueExpected(Token token) {
@@ -190,34 +190,34 @@ public class ParserErrorHandler {
     }
 
     public ParserException comparisonOperatorExpected(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Expected a comparison operator" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Expected a comparison operator", token);
     }
 
     public ParserException orderedComparisonRequiresNumbers(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "lowdiff and highdiff can only compare numbers" + " in line " + token.getLine(), token);
+                "lowdiff and highdiff can only compare numbers", token);
     }
 
     public ParserException statementExpected(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Error parsing the statement" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Error parsing the statement", token);
     }
 
     public ParserException breakRequiresLoopOrSwitch(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "'dip' can only be used inside a loop or switch" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "'dip' can only be used inside a loop or switch", token);
     }
 
     public ParserException constantCannotBeAssigned(Token token) {
         return error(ErrorKind.INVALID_CONSTANT,
-                "Cannot assign a value to the constant '" + token.getValue() + "'" + "in line " + token.getLine(), token);
+                "Cannot assign a value to the constant '" + token.getValue() + "'", token);
     }
 
     public ParserException wholeArrayCannotBeAssigned(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "Cannot assign a whole array, use ~ to assign one element" + " in line " + token.getLine(), token);
+                "Cannot assign a whole array, use ~ to assign one element", token);
     }
 
     public ParserException voidFunctionCannotReturnValue(Token token) {
-        return error(ErrorKind.INVALID_FUNCTION, "A backrooms function cannot serve a value" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_FUNCTION, "A backrooms function cannot serve a value", token);
     }
 
     public ParserException notAFunction(Token token) {
@@ -242,50 +242,50 @@ public class ParserErrorHandler {
 
     public ParserException scanTypeExpected(Token token) {
         return error(ErrorKind.INVALID_DECLARATION, "Expected a type after the scan format specifier"
-                + " in line " + token.getLine(), token);
+, token);
     }
 
     public ParserException constantCannotBeScannedInto(Token token) {
         return error(ErrorKind.INVALID_CONSTANT,"Cannot scan input into the constant '"
-                + token.getValue() + "'" + " in line " + token.getLine(), token);
+                + token.getValue() + "'", token);
     }
 
     public ParserException wholeArrayCannotBeScannedInto(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Cannot scan input into a whole array" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Cannot scan input into a whole array", token);
     }
 
     public ParserException onlyStringArraysCanBePrintedWhole(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "Only yeet arrays can be printed whole, use ~ to print one element" + " in line " + token.getLine(), token);
+                "Only yeet arrays can be printed whole, use ~ to print one element", token);
     }
 
     public ParserException textRequiresStringArray(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Text can only be stored in a yeet array" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Text can only be stored in a yeet array", token);
     }
 
     public ParserException textDoesNotFitArray(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "The text does not fit in '" + token.getValue() + "'" + " in line " + token.getLine(), token);
+                "The text does not fit in '" + token.getValue() + "'", token);
     }
 
     public ParserException constantMustBeInitialized(Token token) {
         return error(ErrorKind.INVALID_CONSTANT,
-                "The constant '" + token.getValue() + "' must be initialized" + " in line " + token.getLine(), token);
+                "The constant '" + token.getValue() + "' must be initialized", token);
     }
 
     public ParserException arraySizeRequired(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "The array '" + token.getValue() + "' needs a size" + " in line " + token.getLine(), token);
+                "The array '" + token.getValue() + "' needs a size", token);
     }
 
     public ParserException listRequiresArray(Token token) {
         return error(ErrorKind.INVALID_DECLARATION, "A list of values can only initialize an array, but '" +
-                token.getValue() + "' is not an array" + " in line " + token.getLine(), token);
+                token.getValue() + "' is not an array", token);
     }
 
     public ParserException tooManyArrayValues(Token token) {
         return error(ErrorKind.INVALID_DECLARATION, "Too many values for the array '"
-                + token.getValue() + "'" + " in line " + token.getLine(), token);
+                + token.getValue() + "'", token);
     }
 
     public ParserException expressionExpected(Token token) {
@@ -294,7 +294,7 @@ public class ParserErrorHandler {
     }
 
     public ParserException wholeArrayCannotBeAnIndex(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "A whole array cannot be used as an index" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "A whole array cannot be used as an index", token);
     }
 
     public ParserException arrayIndexExpected(Token token) {
@@ -303,17 +303,17 @@ public class ParserErrorHandler {
     }
 
     public ParserException valueIsNotAnArray(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "'" + token.getValue() + "' is not an array" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "'" + token.getValue() + "' is not an array", token);
     }
 
     public ParserException functionMustReturnValue(Token token) {
         return error(ErrorKind.INVALID_FUNCTION,
-                "The function '" + token.getValue() + "' must serve a value" + " in line " + token.getLine(), token);
+                "The function '" + token.getValue() + "' must serve a value", token);
     }
 
     public ParserException unexpectedToken(TokenType expected, Token actual) {
         return error(ErrorKind.UNEXPECTED_TOKEN,
-                "Expected " + expected + " but found " + actual.getDatatype() + " in line " + actual.getLine(), actual);
+                "Expected " + expected + " but found " + actual.getDatatype(), actual);
     }
 
     /*
@@ -325,7 +325,7 @@ public class ParserErrorHandler {
      */
     public ParserException duplicateDeclaration(Token identifier) {
         return error(ErrorKind.DUPLICATE_DECLARATION,
-                "Duplicate declaration of '" + identifier.getValue() + "'" + "in line " + identifier.getLine(), identifier);
+                "Duplicate declaration of '" + identifier.getValue() + "'", identifier);
     }
 
     /*
@@ -339,7 +339,7 @@ public class ParserErrorHandler {
      */
     public ParserException typeMismatch(TokenType expected, TokenType found, Token token) {
         return error(ErrorKind.INVALID_TYPE,
-                "Type mismatch: expected " + typeName(expected) + " but found " + typeName(found) + " in line " + token.getLine(),
+                "Type mismatch: expected " + typeName(expected) + " but found " + typeName(found),
                 token);
     }
 
