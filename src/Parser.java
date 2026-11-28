@@ -21,23 +21,8 @@ public class Parser {
     private int loopDepth = 0;                      // Counter to keep track of the depth of nested loops (while and for) to check if break statements are valid
     private int switchDepth = 0;                    // Counter to keep track of the depth of nested switch statements to check if break statements are valid
 
-    private String line;
-    private Scanner scan;
-    private int[] vars;
-    private String[] vars_id;
-
     public Parser(List<Token> tokens) {
         this.tokens = tokens;
-
-        line = "";
-        scan = new Scanner(System.in.toString());
-        vars = new int[256];
-        vars_id = new String[256];
-
-        for (int i = 0; i < 256; i++) {
-            vars[i] = 0;
-            vars_id[i] = "";
-        }
     }
 
     // *****************
@@ -239,10 +224,7 @@ public class Parser {
     public void run() throws IOException {
         System.out.println("Welcome to Programming Languages...");
         parseCode();
-        System.out.println("root = " + rootAST);
-        System.out.println("before visualize");
         rootAST.visualizeTree();
-        System.out.println("after visualize");
     }
 
     /*
