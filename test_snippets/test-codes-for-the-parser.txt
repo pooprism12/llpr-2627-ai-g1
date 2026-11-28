@@ -80,7 +80,7 @@ aura prime four twenty six
     aura result homo 1 slay
     cooking exponent lowdiff i six
 	    i homo i + 1 slay
-	    result = result * 2 slay
+	    result homo result * 2 slay
     seven
 
     serving 0 slay
@@ -96,7 +96,7 @@ aura prime four twenty six
     aura result homo 1 slay
     cooking exponent lowdiff i six
 	    j homo j + 1 slay
-	    result = result * 2 slay
+	    result homo result * 2 slay
     seven
 
     serving 0 slay
@@ -175,7 +175,7 @@ seven
 
 # BEGIN invalid-print-quotation
 backrooms trialPrint four twenty six
-    yap $ it don't work here slay
+    yap $ it doesnt work here slay
 seven
 # END invalid-print-quotation
 
@@ -223,7 +223,7 @@ fr? passingGrade four decimalaura score twenty six
 seven
 
 aura prime four twenty six
-    decimalaura grades ~ 5 homo 4.6 slay
+    decimalaura grades ~ 5 homo six 4.6 , 7.0 , 5.5 , 8.2 , 9.1 seven slay
     aura i homo 0 slay
     decimalaura result homo 0.0 slay
     fr? flag slay
@@ -232,9 +232,9 @@ aura prime four twenty six
        temp homo grades ~ i slay
 	   result homo result + temp slay
     seven
-    flag homo passingGrade four score / 5 twenty slay
+    flag homo passingGrade four result / 5.0 twenty slay
 	
-    serving 0 
+    serving 0 slay
 seven
 # END valid-cases1
 
