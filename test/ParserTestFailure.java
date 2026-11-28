@@ -122,6 +122,11 @@ public class ParserTestFailure {
         assertSnippetError("array-index-out-of-bounds", ErrorKind.SEGMENTATION_FAULT);
     }
 
+    @Test
+    void charTooLongSnippet() throws IOException {
+        assertSnippetError("char-too-long", ErrorKind.INVALID_DECLARATION);
+    }
+
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
     // when parsing a code snippet with an error
     // @Input: A code snippet id and the expected ErrorKind

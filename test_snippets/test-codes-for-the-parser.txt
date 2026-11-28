@@ -362,3 +362,35 @@ aura prime four twenty six
     serving nums ~ 2 slay
 seven
 # END valid-array-empty-list
+
+# BEGIN valid-char
+delulu LETTER $b$
+aura prime four twenty six
+    yeet c homo $a$ slay
+    yeet word ~ homo $hello$ slay
+    c homo LETTER slay
+    giving c six
+        skibidi $a$ ate
+            yap $it is a$ slay
+            dip slay
+        skibidi LETTER ate
+            dip slay
+        NPC ate
+            dip slay
+    seven
+    tung four c twinning $b$ twenty six
+        yap $c is: $ , c , $and word is: $ , word slay
+    seven
+    sahur six
+        yap $other$ slay
+    seven
+    serving 0 slay
+seven
+# END valid-char
+
+# BEGIN char-too-long
+aura prime four twenty six
+    yeet c homo $ab$ slay
+    serving 0 slay
+seven
+# END char-too-long

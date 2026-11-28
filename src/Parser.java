@@ -405,14 +405,8 @@ public class Parser {
     private TreeNode parseLiteral() {
         Token value = current();
         TokenType type = value.getDatatype();
-        if (type == TokenType.T_QUOTATION) {
-            advance();
-            value = expect(TokenType.T_STRING, "character");
-            if (value.getValue().length() != 1) {
-                throw errors.charLiteralMustContainOneCharacter(value);
-            }
-            expect(TokenType.T_QUOTATION, "$");
-            return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), TokenType.T_STRING);
+        if (type == TokenType.T_STRING_LIT) {
+            return parseCharLiteral();
         }
         // Now check the other literal types
         if (type == TokenType.T_INT_LIT
@@ -431,6 +425,22 @@ public class Parser {
             return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), dataType);
         }
         throw errors.literalExpected(value);
+    }
+
+    /*
+    @objective: Parses a char literal, a $...$ with exactly one character inside (e.g. $a$).
+    A longer text is only valid in yap or to initialize a yeet array.
+    <char-literal> ::= T_STRING_LIT (with exactly one character between the $)
+    @parameters: None
+    @return: VALUE node of type yeet (TreeNode)
+     */
+    private TreeNode parseCharLiteral() {
+        Token value = expect(TokenType.T_STRING_LIT, "$character$");
+        // The lexeme includes both $, so one character means a length of 3
+        if (value.getValue().length() != 3) {
+            throw errors.charLiteralMustContainOneCharacter(value);
+        }
+        return new TreeNode(GrammarType.VALUE, value, new ArrayList<>(), TokenType.T_STRING);
     }
 
     // reject a whole array where only a single value is needed
@@ -591,7 +601,7 @@ public class Parser {
                 || type == TokenType.T_FLOAT_LIT
                 || type == TokenType.T_TRUE
                 || type == TokenType.T_FALSE
-                || type == TokenType.T_QUOTATION) {
+                || type == TokenType.T_STRING_LIT) {
             return parseLiteral();
         }
         throw errors.switchValueExpected(value);
@@ -1063,8 +1073,9 @@ public class Parser {
                     throw errors.listRequiresArray(name);
                 }
                 value = parseArrayInit(variable, name);
-            } else if (checkType(TokenType.T_STRING_LIT)) {
-                if (!variable.isArray() || variable.getType() != TokenType.T_STRING) {
+            } else if (checkType(TokenType.T_STRING_LIT) && variable.isArray()) {
+                // A text initializes a yeet array; for a single yeet, $a$ is parsed as an expression below
+                if (variable.getType() != TokenType.T_STRING) {
                     throw errors.textRequiresStringArray(name);
                 }
                 value = parsePrintText();
@@ -1228,6 +1239,11 @@ public class Parser {
 
         if (match(TokenType.T_FLOAT_LIT)) {
             return new TreeNode(GrammarType.VALUE, curr_token, new ArrayList<>(), TokenType.T_FLOAT);
+        }
+
+        // <factor> ::= <char-literal> : a yeet value like $a$
+        if (checkType(TokenType.T_STRING_LIT)) {
+            return parseCharLiteral();
         }
 
         if (checkType(TokenType.T_IDENTIFIER)) {

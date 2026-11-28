@@ -94,6 +94,11 @@ public class ParserTestSuccessful {
     }
 
     @Test
+    void charSnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("valid-char");
+    }
+
+    @Test
     void arithmeticExpressionsSnippetDoesNotThrow() throws IOException {
         assertSnippetDoesNotThrow("arithmetic-expressions");
     }
