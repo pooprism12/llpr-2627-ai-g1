@@ -309,17 +309,23 @@ public class Parser {
                 if (checkType(TokenType.T_OPEN_PARENTHESIS)) {
                     // The function is declared before its body so that it can call itself
                     Symbol function = null;
-                    if (name.getDatatype() != TokenType.T_MAIN) {
-                        function = declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
-                    }
-                    leaves.add(parseFuncDeclare(type, name, function));
-
                     if (name.getDatatype() == TokenType.T_MAIN) {
+                        // Checked before the body, so an error inside prime does not also report "no prime"
                         if (primeSeen) {
                             throw errors.multipleMainFunctions(name);
                         }
                         primeSeen = true;
+                        // <main> ::= T_INT T_MAIN ( <parameters> ) <block>
+                        if (type.getDatatype() != TokenType.T_INT || isConstant) {
+                            throw errors.mainMustReturnAura(name);
+                        }
+                    } else {
+                        function = declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
                     }
+                    leaves.add(parseFuncDeclare(type, name, function));
+                } else if (name.getDatatype() == TokenType.T_MAIN) {
+                    // prime is reserved for the main function
+                    throw errors.invalidIdentifier(name);
                 } else {
                     rejectVoid(type);
                     Symbol symbol = declareSymbol(name, type, SymbolKind.VARIABLE, isConstant);
@@ -336,11 +342,14 @@ public class Parser {
             throw diagnostics.get(0);
         }
         if (!primeSeen) {
-            throw new RuntimeException("No prime function found");
-        } else {
-            System.out.println("Parsing completed successfully.");
-            errors.showSuccess();
+            diagnostics.add(errors.missingMainFunction());
         }
+        if (!diagnostics.isEmpty()) {
+            errors.showErrors(diagnostics);
+            throw diagnostics.get(0);
+        }
+        System.out.println("Parsing completed successfully.");
+        errors.showSuccess();
         rootAST = new TreeNode (GrammarType.PROGRAM, null, leaves, null);
     }
 

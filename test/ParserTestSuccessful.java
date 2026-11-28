@@ -46,9 +46,9 @@ public class ParserTestSuccessful {
         assertEquals(TokenType.T_EOF, parser.peek(10).getDatatype()); // Also EOF
     }
 
-    // @Objective: Test that the parser throws a RuntimeException when run is called without a prime function (main)
+    // @Objective: Test that the parser reports an error when run is called without a prime function (main)
     // @Input: A list of tokens with only an EOF token
-    // @Output: A RuntimeException is thrown with the message "No prime function found"
+    // @Output: A ParserException of kind INVALID_FUNCTION with the message "No prime function found"
     @Test
     void runRequiresPrimeFunction() {
         // Create a parser with only an EOF token
@@ -56,13 +56,11 @@ public class ParserTestSuccessful {
                 new Token(TokenType.T_EOF, "")
         ));
 
-        // Assert that a RuntimeException is thrown when run is called, and check the exception message
-        RuntimeException exception = assertThrows(RuntimeException.class, parser::run);
-
-        // Assert that the exception message is "No prime function found", the same message
-        // that is thrown in the Parser class when no prime function is found, so it basically
-        // checks that the exception is thrown for the correct reason
-        assertEquals("No prime function found", exception.getMessage());
+        // The missing prime is reported like every other parser error (with its kind and image)
+        ParserErrorHandler.ParserException exception =
+                assertThrows(ParserErrorHandler.ParserException.class, parser::run);
+        assertEquals(ErrorKind.INVALID_FUNCTION, exception.getErrorKind());
+        assertTrue(exception.getMessage().contains("No prime function found"));
     }
 
     @Test

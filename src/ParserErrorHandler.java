@@ -132,6 +132,14 @@ public class ParserErrorHandler {
         return error(ErrorKind.INVALID_FUNCTION, "Multiple prime functions found", token);
     }
 
+    public ParserException missingMainFunction() {
+        return error(ErrorKind.INVALID_FUNCTION, "No prime function found", null);
+    }
+
+    public ParserException mainMustReturnAura(Token token) {
+        return error(ErrorKind.INVALID_FUNCTION, "The prime function must be declared as 'aura prime'", token);
+    }
+
     public ParserException unknownImport(Token token) {
         return error(ErrorKind.INVALID_IMPORT, "Unknown include '" + token.getValue() + "'", token);
     }

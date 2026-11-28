@@ -102,6 +102,11 @@ public class ParserTestFailure {
         assertSnippetError("void-variable", ErrorKind.INVALID_TYPE);
     }
 
+    @Test
+    void primeMustBeAuraSnippet() throws IOException {
+        assertSnippetError("prime-not-aura", ErrorKind.INVALID_FUNCTION);
+    }
+
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
     // when parsing a code snippet with an error
     // @Input: A code snippet id and the expected ErrorKind
