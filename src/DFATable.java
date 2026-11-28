@@ -1,5 +1,4 @@
 import java.io.IOException;
-import java.io.UncheckedIOException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,10 +12,10 @@ public class DFATable {
 
     static final int TABLE_SIZE = 1007;  // prime to avid collisions, bigger than the number of transitions
 
-    // Class columns (DOT, LETTER, DIGIT): codes outside the char range
     static final int DOT = 0x10000;
     static final int LETTER = 0x10001;
     static final int DIGIT = 0x10002;
+    static final int ANY = 0x10003;     // any other character (only used inside a $string$)
 
     // One transition: (state, symbol) -> next. "link" = next node in the same slot
     private static class Node {
@@ -119,18 +118,22 @@ public class DFATable {
                 return '/';
             case "EXCLAMATION":
                 return '!';
+            case "ANY":
+                return ANY;
 
             default:
                 return column.charAt(0);  // single-character columns: a, b, L...
         }
     }
 
-    // Transition function: exact character -> its class -> no transition
     public int nextState(int state, char c) {
         int next = get(state, c);
         int cls = charClass(c);
         if (next == -1 && cls != -1) {
             next = get(state, cls);
+        }
+        if (next == -1) {
+            next = get(state, ANY);
         }
         return next;
     }

@@ -87,10 +87,11 @@ public class ParserErrorHandler {
         if (identifier == null) {
             throw error(ErrorKind.INVALID_IDENTIFIER, "Invalid identifier ", null);
         }
-        // Check the type and value of the token to ensure it is a valid identifier
+        // The DFA already checked the characters of the identifier. The only T_IDENTIFIER
+        // with a '.' is a library name (stdio.h), which cannot be used as a name
         if (identifier.getDatatype() != TokenType.T_IDENTIFIER
                 || identifier.getValue() == null
-                || !identifier.getValue().matches("[A-Za-z_][A-Za-z0-9_]*")) {
+                || identifier.getValue().indexOf('.') != -1) {
             throw invalidIdentifier(identifier);
         }
     }
@@ -249,8 +250,7 @@ public class ParserErrorHandler {
     }
 
     public ParserException scanTypeExpected(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Expected a type after the scan format specifier"
-, token);
+        return error(ErrorKind.INVALID_DECLARATION, "Expected a type after the scan format specifier", token);
     }
 
     public ParserException constantCannotBeScannedInto(Token token) {
@@ -404,7 +404,14 @@ public class ParserErrorHandler {
      */
     public ParserException lexicalError(Token token) {
         if (token.getValue().startsWith("$")) {
-            return error(ErrorKind.LEXICAL_ERROR, "String not closed, missing the final '$'", token);
+            // An unclosed string goes until the end of the file, so only its first line is shown
+            String firstLine = token.getValue();
+            int lineBreak = firstLine.indexOf('\n');
+            if (lineBreak != -1) {
+                firstLine = firstLine.substring(0, lineBreak).trim();
+            }
+            Token shown = new Token(token.getDatatype(), firstLine, token.getLine());
+            return error(ErrorKind.LEXICAL_ERROR, "String not closed, missing the final '$'", shown);
         }
         return error(ErrorKind.LEXICAL_ERROR, "Invalid word, it does not belong to the language", token);
     }

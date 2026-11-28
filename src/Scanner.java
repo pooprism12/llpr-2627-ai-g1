@@ -1,11 +1,12 @@
 import java.io.IOException;
-import java.io.UncheckedIOException;
 
 import java.util.ArrayList;
 import java.util.List;
 
-
-
+/*
+Lexical analyzer: splits the source code into tokens by simulating the DFA of DFAtable.csv
+character by character (no regular expressions are used).
+ */
 public class Scanner {
     private String input;
     private static final String path = "DFAtable.csv";
@@ -24,12 +25,16 @@ public class Scanner {
         this.input = input;
     }
 
-    // use the following code for reference ^^
+    /*
+    @objective: Splits the whole input into tokens. Words are separated by whitespace,
+    except strings ($ followed by a non-space character), which can contain spaces.
+    @parameters: None
+    @return: List of tokens, always ending with T_EOF (List<Token>)
+    */
     public List<Token> tokenize() {
         List<Token> tokens = new ArrayList<>();
         int i = 0;
         int line = 1;
-        Token token;
         String token_string;
         int begin_index = 0;
         while (i < input.length()) {
@@ -45,21 +50,17 @@ public class Scanner {
             begin_index = i;
             int tokenLine = line;
 
-            // read from $ to the next $, including the spaces
+            // A $ followed by a non-space character opens a string, read with the DFA until the closing $
             if (input.charAt(i) == '$' && i + 1 < input.length() && !Character.isWhitespace(input.charAt(i + 1))){
-                int close = input.indexOf('$', i + 1);
-                if (close == -1) {
-                    tokens.add(new Token(TokenType.T_ERROR, input.substring(i), tokenLine));
-                    break;
-                }
-                tokens.add(new Token(TokenType.T_STRING_LIT, input.substring(i, close + 1), tokenLine));
+                Token string = nextString(i, tokenLine);
+                tokens.add(string);
                 // Count the line breaks inside the string, so that the next tokens keep the right line
-                for (int k = i; k <= close; k++) {
-                    if (input.charAt(k) == '\n') {
+                for (int k = 0; k < string.getValue().length(); k++) {
+                    if (string.getValue().charAt(k) == '\n') {
                         line++;
                     }
                 }
-                i = close + 1;
+                i += string.getValue().length();
                 continue;
             }
 
@@ -67,13 +68,8 @@ public class Scanner {
                 i++;
             }
             token_string = input.substring(begin_index,i);
-            token = nextToken(token_string, begin_index, tokenLine);
+            tokens.add(nextToken(token_string, tokenLine));
 
-            if (token != null) {
-                tokens.add(token);
-            } else {
-                throw new RuntimeException("Unknown character: " + input.charAt(i)); // double check this condition
-            }
             if (i < input.length() && input.charAt(i) == '\n') {
                 line++;
             }
@@ -83,48 +79,84 @@ public class Scanner {
         return tokens;
     }
 
-    private Token nextToken(String token_string, int curr_pos, int line) {
-        int state = dfaTable.startState();
-        int state_flag;
-        int i = 0;
-        int ascii_char;
-        int next;
-        TokenType final_token_type;
-        Token lastAcceptedType = null;
-        boolean invalid = false;
+    /*
+    @objective: Runs the DFA over one word and returns the token of the state where it stops
+    @parameters:
+        token_string: The word to recognize (String)
+        line: Line where the word starts (int)
+    @return: The recognized token, or T_NO_STATE if the word is not part of the language (Token)
+     */
+    private Token nextToken(String token_string, int line) {
+        int state = runDFA(token_string);
 
-        if (curr_pos >= input.length()) {
-            return null;
-        }
-        while (i < token_string.length()) {
-             next = dfaTable.nextState(state, token_string.charAt(i));
-             state = next;
-             if (state == -1) {
-                 invalid = true;
-                 break;
-             }
-             i++;
-        }
-        if (invalid) {
-            if (token_string.matches("[A-Za-z_][A-Za-z0-9_]*\\.[hH]")
-                    && Includes.fromName(token_string) != Includes.T_UNKNOWN) {
+        if (state == -1) {
+            // Library names of fanumtax (e.g. stdio.h)
+            if (isLibraryName(token_string)) {
                 return new Token(TokenType.T_IDENTIFIER, token_string, line);
             }
-            lastAcceptedType = new Token(TokenType.T_NO_STATE, token_string, line);
+            return new Token(TokenType.T_NO_STATE, token_string, line);
         }
-        else {
-            final_token_type = dfaTable.acceptToken(state);
-            // The word ended in a non-final state (ex "3."), so it is not a valid token
-            if (final_token_type == null) {
-                return new Token(TokenType.T_NO_STATE, token_string, line);
-            }
-            lastAcceptedType = new Token(final_token_type, token_string, line);
+        TokenType final_token_type = dfaTable.acceptToken(state);
+        // The word ended in a non-final state (ex "3."), so it is not a valid token
+        if (final_token_type == null) {
+            return new Token(TokenType.T_NO_STATE, token_string, line);
         }
-        return lastAcceptedType;
+        return new Token(final_token_type, token_string, line);
     }
 
+    /*
+    @objective: Simulates the DFA character by character from the start state
+    @parameters:
+        word: Characters to read (String)
+    @return: The state where the DFA stops, or -1 if there is no transition (int)
+     */
+    private int runDFA(String word) {
+        int state = dfaTable.startState();
+        for (int i = 0; i < word.length() && state != -1; i++) {
+            state = dfaTable.nextState(state, word.charAt(i));
+        }
+        return state;
+    }
 
+    /*
+    @objective: Reads a string starting at a $ with the DFA. Spaces and line breaks are inside
+    the string (ANY column), and it stops as soon as the DFA reaches the T_STRING_LIT state (closing $).
+    @parameters:
+        start: Position of the opening $ (int)
+        line: Line where the string starts (int)
+    @return: T_STRING_LIT, or T_ERROR if the string is never closed (Token)
+     */
+    private Token nextString(int start, int line) {
+        int state = dfaTable.startState();
+        int end = start;
+        while (end < input.length()) {
+            int next = dfaTable.nextState(state, input.charAt(end));
+            if (next == -1) {
+                break;
+            }
+            state = next;
+            end++;
+            if (dfaTable.acceptToken(state) == TokenType.T_STRING_LIT) {
+                return new Token(TokenType.T_STRING_LIT, input.substring(start, end), line);
+            }
+        }
+        return new Token(TokenType.T_ERROR, input.substring(start, end), line);
+    }
 
-
+    /*
+    @objective: Checks a library name like "stdio.h". The DFA has no '.' after an identifier,
+    so the part before ".h" is recognized with the DFA and the library with the Includes enum.
+    @parameters:
+        word: The word to check (String)
+    @return: True if it is the name of a known library (boolean)
+     */
+    private boolean isLibraryName(String word) {
+        if (word.length() < 3 || !word.endsWith(".h")) {
+            return false;
+        }
+        int state = runDFA(word.substring(0, word.length() - 2));
+        return state != -1
+                && dfaTable.acceptToken(state) == TokenType.T_IDENTIFIER
+                && Includes.fromName(word) != Includes.T_UNKNOWN;
+    }
 }
-
