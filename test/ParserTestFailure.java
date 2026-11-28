@@ -1,6 +1,7 @@
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -85,6 +86,23 @@ public class ParserTestFailure {
     @Test
     void invalidPrintQuotationSnippet() throws IOException {
         assertSnippetError("invalid-print-quotation", ErrorKind.UNEXPECTED_TOKEN);
+    }
+
+    // @Objective: Test that the parser reports an error when run is called without a prime function (main)
+    // @Input: A list of tokens with only an EOF token
+    // @Output: A ParserException of kind INVALID_FUNCTION with the message "No prime function found"
+    @Test
+    void runRequiresPrimeFunction() {
+        // Create a parser with only an EOF token
+        Parser parser = new Parser(Arrays.asList(
+                new Token(TokenType.T_EOF, "")
+        ));
+
+        // The missing prime is reported like every other parser error (with its kind and image)
+        ParserErrorHandler.ParserException exception =
+                assertThrows(ParserErrorHandler.ParserException.class, parser::run);
+        assertEquals(ErrorKind.INVALID_FUNCTION, exception.getErrorKind());
+        assertTrue(exception.getMessage().contains("No prime function found"));
     }
 
     @Test
