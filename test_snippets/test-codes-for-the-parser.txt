@@ -332,3 +332,33 @@ backrooms prime four twenty six
     bounce slay
 seven
 # END prime-not-aura
+
+# BEGIN array-scalar-init
+aura prime four twenty six
+    aura nums ~ 3 homo 5 slay
+    serving 0 slay
+seven
+# END array-scalar-init
+
+# BEGIN array-size-zero
+aura prime four twenty six
+    aura nums ~ 0 slay
+    serving 0 slay
+seven
+# END array-size-zero
+
+# BEGIN array-index-out-of-bounds
+aura prime four twenty six
+    aura nums ~ 3 homo six 1 , 2 , 3 seven slay
+    nums ~ 3 homo 4 slay
+    serving 0 slay
+seven
+# END array-index-out-of-bounds
+
+# BEGIN valid-array-empty-list
+aura prime four twenty six
+    aura nums ~ 3 homo six seven slay
+    nums ~ 2 homo 4 slay
+    serving nums ~ 2 slay
+seven
+# END valid-array-empty-list

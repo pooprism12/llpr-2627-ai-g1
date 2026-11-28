@@ -1075,6 +1075,10 @@ public class Parser {
                     throw errors.textDoesNotFitArray(name);
                 }
             } else {
+                // An array can only be initialized with six ... seven (or a text if it is yeet)
+                if (variable.isArray()) {
+                    throw errors.arrayRequiresList(name);
+                }
                 value = parseExpression();
                 rejectWholeArray(value, name);
                 checkAssignment(variable, value.getDataType(), name);
@@ -1091,7 +1095,8 @@ public class Parser {
             return new TreeNode(GrammarType.VAR_DECLARE, name, leaves, variable.getType());
         }
 
-        if (variable.getArraySize() == -1) {
+        // -1 = no size and no values, 0 = "~ 0" or an empty list "six seven" without a size
+        if (variable.getArraySize() <= 0) {
             throw errors.arraySizeRequired(name);
         }
 
@@ -1109,7 +1114,8 @@ public class Parser {
         List <TreeNode> values = new ArrayList<>();
         Token open_bracket = expect(TokenType.T_OPEN_BRACKET, "six");
 
-        if (!checkType(TokenType.T_OPEN_BRACKET)) {
+        // "six seven" is an empty list, so only read values if the list is not closed yet
+        if (!checkType(TokenType.T_CLOSE_BRACKET)) {
             do {
                 TreeNode value = parseExpression();
                 rejectWholeArray(value, name);
@@ -1296,6 +1302,15 @@ public class Parser {
 
         if (index.getDataType() != TokenType.T_INT) {
             throw errors.typeMismatch(TokenType.T_INT, index.getDataType(), array);
+        }
+        // If the index is a number (or a delulu constant) and the size is known, check the bounds now
+        // (parameters have no known size, and a variable index can only be checked at run time)
+        Token indexToken = index.getTokenValue();
+        if (index.getGrammarType() == GrammarType.VALUE
+                && indexToken.getDatatype() == TokenType.T_INT_LIT
+                && variable.getArraySize() > 0
+                && Integer.parseInt(indexToken.getValue()) >= variable.getArraySize()) {
+            throw errors.indexOutOfBounds(name, variable.getArraySize());
         }
         return index;
     }

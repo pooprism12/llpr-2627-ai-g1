@@ -283,7 +283,17 @@ public class ParserErrorHandler {
 
     public ParserException arraySizeRequired(Token token) {
         return error(ErrorKind.INVALID_DECLARATION,
-                "The array '" + token.getValue() + "' needs a size", token);
+                "The array '" + token.getValue() + "' needs a size bigger than 0", token);
+    }
+
+    public ParserException arrayRequiresList(Token token) {
+        return error(ErrorKind.INVALID_DECLARATION, "The array '" + token.getValue()
+                + "' must be initialized with a list: six value , value seven", token);
+    }
+
+    public ParserException indexOutOfBounds(Token token, int size) {
+        return error(ErrorKind.SEGMENTATION_FAULT, "Index out of bounds: '" + token.getValue()
+                + "' only has " + size + " position(s), from 0 to " + (size - 1), token);
     }
 
     public ParserException listRequiresArray(Token token) {

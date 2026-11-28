@@ -89,6 +89,11 @@ public class ParserTestSuccessful {
     }
 
     @Test
+    void emptyArrayListSnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("valid-array-empty-list");
+    }
+
+    @Test
     void arithmeticExpressionsSnippetDoesNotThrow() throws IOException {
         assertSnippetDoesNotThrow("arithmetic-expressions");
     }

@@ -107,6 +107,21 @@ public class ParserTestFailure {
         assertSnippetError("prime-not-aura", ErrorKind.INVALID_FUNCTION);
     }
 
+    @Test
+    void arrayScalarInitSnippet() throws IOException {
+        assertSnippetError("array-scalar-init", ErrorKind.INVALID_DECLARATION);
+    }
+
+    @Test
+    void arraySizeZeroSnippet() throws IOException {
+        assertSnippetError("array-size-zero", ErrorKind.INVALID_DECLARATION);
+    }
+
+    @Test
+    void arrayIndexOutOfBoundsSnippet() throws IOException {
+        assertSnippetError("array-index-out-of-bounds", ErrorKind.SEGMENTATION_FAULT);
+    }
+
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
     // when parsing a code snippet with an error
     // @Input: A code snippet id and the expected ErrorKind
