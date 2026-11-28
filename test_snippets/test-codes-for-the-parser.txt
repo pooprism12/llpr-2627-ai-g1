@@ -394,3 +394,22 @@ aura prime four twenty six
     serving 0 slay
 seven
 # END char-too-long
+
+# BEGIN recovery-array-list
+aura prime four twenty six
+    aura nums ~ 3 homo six 1 , missing , 3 seven slay
+    aura other homo 2 slay
+    serving other slay
+seven
+# END recovery-array-list
+
+# BEGIN recovery-function-parameters
+aura add four aura , aura b twenty six
+    aura result homo b + 1 slay
+    serving result slay
+seven
+
+aura prime four twenty six
+    serving 0 slay
+seven
+# END recovery-function-parameters

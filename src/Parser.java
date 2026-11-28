@@ -754,32 +754,109 @@ public class Parser {
         return new TreeNode(GrammarType.BLOCK, null, leaves, null);
     }
 
+        /*
+    @objective: Counts the open symbols (six or four) that were consumed since startPosition
+    and are still not closed (by seven or twenty). Used by the error recovery, so that it does
+    not take the seven of an inner list or block as the end of the current block.
+    @parameters:
+        startPosition: Position where the statement or declaration with the error started (int)
+        open: Opening token, T_OPEN_BRACKET or T_OPEN_PARENTHESIS (TokenType)
+        close: Closing token, T_CLOSE_BRACKET or T_CLOSED_PARENTHESIS (TokenType)
+    @return: Number of symbols still open (int)
+     */
+    private int openSince(int startPosition, TokenType open, TokenType close) {
+        int depth = 0;
+        for (int i = startPosition; i < pos && i < tokens.size(); i++) {
+            TokenType type = tokens.get(i).getDatatype();
+            if (type == open) {
+                depth++;
+            } else if (type == close && depth > 0) {
+                depth--;
+            }
+        }
+        return depth;
+    }
+
+    /*
+    @objective: After an error in a global declaration, skips tokens until the next global
+    declaration. Tokens inside a six ... seven (e.g. the body of a function) are skipped whole.
+    @parameters:
+        startPosition: Position where the declaration with the error started (int)
+    @return: None
+     */
     private void synchronizeTopLevel(int startPosition) {
         if (pos == startPosition && !checkType(TokenType.T_EOF)) {
             advance();
         }
-        while (!checkType(TokenType.T_EOF)
-                && !checkType(TokenType.T_INCLUDE)
-                && !checkType(TokenType.T_DEFINE)
-                && !checkType(TokenType.T_STRUCT)
-                && !isTypeStart()) {
+        int depth = openSince(startPosition, TokenType.T_OPEN_BRACKET, TokenType.T_CLOSE_BRACKET);
+        // Also skip the rest of an open four ... twenty (e.g. the parameters of a function)
+        int parenthesis = openSince(startPosition, TokenType.T_OPEN_PARENTHESIS, TokenType.T_CLOSED_PARENTHESIS);
+        while (!checkType(TokenType.T_EOF)) {
+            if (checkType(TokenType.T_CLOSED_PARENTHESIS) && parenthesis > 0) {
+                parenthesis--;
+            }
+            if (depth == 0 && parenthesis == 0 && (checkType(TokenType.T_INCLUDE)
+                    || checkType(TokenType.T_DEFINE)
+                    || checkType(TokenType.T_STRUCT)
+                    || isTypeStart())) {
+                return;
+            }
+            if (checkType(TokenType.T_OPEN_BRACKET)) {
+                depth++;
+            } else if (checkType(TokenType.T_CLOSE_BRACKET) && depth > 0) {
+                depth--;
+            }
             advance();
         }
     }
 
+    /*
+    @objective: After an error in a statement, skips tokens until the end of that statement:
+    its slay, or the seven of the block it is in. A six ... seven inside the statement
+    (an array list or a nested block) is skipped whole.
+    @parameters:
+        startPosition: Position where the statement with the error started (int)
+    @return: None
+     */
     private void synchronizeStatement(int startPosition) {
         if (pos == startPosition && !checkType(TokenType.T_EOF)
                 && !checkType(TokenType.T_CLOSE_BRACKET)) {
             advance();
         }
-        while (!checkType(TokenType.T_EOF)
-                && !checkType(TokenType.T_CLOSE_BRACKET)
-                && !checkType(TokenType.T_SEMICOLON)) {
-            advance();
+        int depth = openSince(startPosition, TokenType.T_OPEN_BRACKET, TokenType.T_CLOSE_BRACKET);
+        // Some errors are found after the whole statement was read (e.g. an array of size 0):
+        // then the next statement must not be skipped
+        if (depth == 0 && pos > startPosition && pos - 1 < tokens.size()) {
+            TokenType previous = tokens.get(pos - 1).getDatatype();
+            if (previous == TokenType.T_SEMICOLON || previous == TokenType.T_CLOSE_BRACKET) {
+                return;
+            }
         }
-        match(TokenType.T_SEMICOLON);
+        while (!checkType(TokenType.T_EOF)) {
+            if (checkType(TokenType.T_CLOSE_BRACKET)) {
+                if (depth == 0) {
+                    return;     // seven of the current block: parseBlockBody closes it
+                }
+                depth--;
+                advance();
+                // A whole block statement was skipped (unless it continues with sahur, tungtung or slay)
+                if (depth == 0 && !checkType(TokenType.T_ELSE)
+                        && !checkType(TokenType.T_ELIF)
+                        && !checkType(TokenType.T_SEMICOLON)) {
+                    return;
+                }
+            } else if (checkType(TokenType.T_SEMICOLON) && depth == 0) {
+                advance();
+                return;
+            } else {
+                if (checkType(TokenType.T_OPEN_BRACKET)) {
+                    depth++;
+                }
+                advance();
+            }
+        }
     }
-
+    
     // <statement> ::= <variable-declaration> | <assignment> | <if-statement>
     //               | <while-statement> | <for-statement> | <switch-statement>
     //               | <break-statement> | <return-statement> | <print-statement>

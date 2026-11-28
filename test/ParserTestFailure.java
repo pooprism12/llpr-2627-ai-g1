@@ -127,6 +127,31 @@ public class ParserTestFailure {
         assertSnippetError("char-too-long", ErrorKind.INVALID_DECLARATION);
     }
 
+    // @Objective: Test that the error recovery skips a whole six ... seven, so one error is reported once
+    // @Input: A snippet with one error inside an array list / inside the parameters of a function
+    // @Output: Exactly one diagnostic, with the expected ErrorKind
+    @Test
+    void recoveryAfterErrorInArrayList() throws IOException {
+        assertSingleError("recovery-array-list", ErrorKind.UNRECOGNIZED_VARIABLE);
+    }
+
+    @Test
+    void recoveryAfterErrorInFunctionParameters() throws IOException {
+        assertSingleError("recovery-function-parameters", ErrorKind.INVALID_IDENTIFIER);
+    }
+
+    @Test
+    void recoveryAfterErrorFoundAtTheEndOfAStatement() throws IOException {
+        assertSingleError("array-size-zero", ErrorKind.INVALID_DECLARATION);
+    }
+
+    private void assertSingleError(String id, ErrorKind expectedError) throws IOException {
+        Parser parser = new Parser(new Scanner(TestSnippetReaderParser.readSnippet(id)).tokenize());
+        assertThrows(ParserErrorHandler.ParserException.class, parser::run);
+        assertEquals(1, parser.getDiagnostics().size());
+        assertEquals(expectedError, parser.getDiagnostics().get(0).getErrorKind());
+    }
+
     // @Objective: Test that the parser throws a ParserException with the expected ErrorKind
     // when parsing a code snippet with an error
     // @Input: A code snippet id and the expected ErrorKind
