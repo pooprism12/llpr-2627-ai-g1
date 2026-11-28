@@ -35,6 +35,10 @@ seven
 - **Negative numbers**: use the unary minus with a space: `- 5`, `- x`. `-5` is a lexical error.
 - Any word the DFA does not recognize (e.g. `3.`, `12abc`, `@`) is reported as a LEXICAL_ERROR
   with its line, and the program is not parsed.
+- **Chars (`yeet`)**: a string with exactly one character is a `yeet` value: `yeet c homo $a$ slay`.
+Longer texts can only be printed with `yap` or stored in a `yeet` array: `yeet word ~ homo $hello$ slay`.
+- Strings are read with the same DFA as the rest of the tokens: the `ANY` column of `DFAtable.csv` lets any character stay inside a string.
+- The language has no comments.
 
 ## Project structure
 
@@ -47,10 +51,13 @@ src/
   SymbolTable.java          Scoped identifier storage
   ParserErrorHandler.java   Parser diagnostics
   TreeNode.java             Abstract syntax tree nodes
+  TACGenerator.java         Three-address code generation
 test/
-  ScannerTest.java
-  ParserTestSuccessful.java
-  ParserTestFailure.java
+  ScannerTest.java          Unit tests of the scanner
+  DFATableTest.java         Unit tests of the DFA table
+  SymbolTableTest.java      Unit tests of the symbol table
+  ParserTestSuccessful.java Integration tests (scanner + parser) of valid programs
+  ParserTestFailure.java    Integration tests of programs with errors
 test_snippets/
   test-codes-for-the-parser.txt
 DFAtable.csv                DFA states and transitions
@@ -59,7 +66,7 @@ images/                     Error/report images
 
 ## Requirements
 
-- Java JDK 17 or newer
+- Java JDK 21 or newer (the code uses `List.getFirst()`)
 - JUnit 5 for the tests
 - IntelliJ IDEA is recommended because the repository includes an IntelliJ project configuration
 
@@ -91,7 +98,7 @@ The scanner loads `DFATable.csv`, so run the program from the repository root.
 
 ## Tests
 
-The test suite contains successful parsing cases and cases that expect specific semantic or syntax errors. Open the project in IntelliJ IDEA and run the JUnit test classes under `test/`, or configure JUnit 5 in the IDE of your choice.
+The test suite contains unit tests (scanner, DFA table and symbol table) and integration tests: successful parsing cases and cases that expect specific semantic or syntax errors. Open the project in IntelliJ IDEA and run the JUnit test classes under `test/`, or configure JUnit 5 in the IDE of your choice.
 
 Test snippets are separated with markers such as:
 
