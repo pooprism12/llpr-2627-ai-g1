@@ -38,5 +38,6 @@ public enum GrammarType {
     ARRAY_USED,              // nums - whole array
     ARRAY_ASSIGNMENT,        // leaves become [index, value]
     ARRAY_DECLARE,
-    ARRAY_INIT
+    ARRAY_INIT,
+    FUNCTION_CALL
 }

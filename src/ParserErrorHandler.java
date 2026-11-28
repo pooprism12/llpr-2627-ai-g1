@@ -125,7 +125,7 @@ public class ParserErrorHandler {
     }
 
     public ParserException arithmeticRequiresNumbers(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION, "Arithmetic operations need numbers" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_TYPE, "Arithmetic operations need numbers" + " in line " + token.getLine(), token);
     }
 
     public ParserException multipleMainFunctions(Token token) {
@@ -220,14 +220,34 @@ public class ParserErrorHandler {
         return error(ErrorKind.INVALID_FUNCTION, "A backrooms function cannot serve a value" + " in line " + token.getLine(), token);
     }
 
+    public ParserException notAFunction(Token token) {
+        return error(ErrorKind.INVALID_FUNCTION, "'" + token.getValue()
+                + "' is not a function, it cannot be called", token);
+    }
+
+    public ParserException wrongArgumentCount(Token token, int expected, int found) {
+        return error(ErrorKind.INVALID_FUNCTION, "'" + token.getValue()
+                + "' expects " + expected + " argument(s) but got " + found, token);
+    }
+
+    public ParserException voidFunctionInExpression(Token token) {
+        return error(ErrorKind.INVALID_TYPE, "'" + token.getValue()
+                + "' is backrooms, it does not give a value", token);
+    }
+
+    public ParserException argumentMustBeArray(Token token) {
+        return error(ErrorKind.INVALID_TYPE, "This argument of '" + token.getValue()
+                + "' must be a whole array", token);
+    }
+
     public ParserException scanTypeExpected(Token token) {
-        return error(ErrorKind.INVALID_DECLARATION,
-                "Expected a type after the scan format specifier" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_DECLARATION, "Expected a type after the scan format specifier"
+                + " in line " + token.getLine(), token);
     }
 
     public ParserException constantCannotBeScannedInto(Token token) {
-        return error(ErrorKind.INVALID_CONSTANT,
-                "Cannot scan input into the constant '" + token.getValue() + "'" + " in line " + token.getLine(), token);
+        return error(ErrorKind.INVALID_CONSTANT,"Cannot scan input into the constant '"
+                + token.getValue() + "'" + " in line " + token.getLine(), token);
     }
 
     public ParserException wholeArrayCannotBeScannedInto(Token token) {

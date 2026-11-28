@@ -308,10 +308,12 @@ public class Parser {
 
                 if (checkType(TokenType.T_OPEN_PARENTHESIS)) {
                     // The function is declared before its body so that it can call itself
+                    Symbol function = null;
                     if (name.getDatatype() != TokenType.T_MAIN) {
-                        declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
+                        function = declareSymbol(name, type, SymbolKind.FUNCTION, isConstant);
                     }
-                    leaves.add(parseFuncDeclare(type, name));
+                    leaves.add(parseFuncDeclare(type, name, function));
+
                     if (name.getDatatype() == TokenType.T_MAIN) {
                         if (primeSeen) {
                             throw errors.multipleMainFunctions(name);
@@ -335,7 +337,7 @@ public class Parser {
         if (!primeSeen) {
             throw new RuntimeException("No prime function found");
         } else {
-            System.out.println("Parsing completed successfuly. HELLOHELLOHELLO");
+            System.out.println("Parsing completed successfully.");
             errors.showSuccess();
         }
         rootAST = new TreeNode (GrammarType.PROGRAM, null, leaves, null);
@@ -774,6 +776,11 @@ public class Parser {
 
         switch (current().getDatatype()) {
             case T_IDENTIFIER:
+                if (peek(1).getDatatype() == TokenType.T_OPEN_PARENTHESIS) {
+                    TreeNode call = parseFunctionCall();
+                    expect(TokenType.T_SEMICOLON, "slay");
+                    return call;
+                }
                 return parseAssignment();
             case T_IF:
                 return parseIf();
@@ -1074,7 +1081,6 @@ public class Parser {
         return new TreeNode(GrammarType.ARRAY_DECLARE, name, leaves, variable.getType());
     }
 
-    //
     private TreeNode parseArrayInit(Symbol variable, Token name) {
         List <TreeNode> values = new ArrayList<>();
         Token open_bracket = expect(TokenType.T_OPEN_BRACKET, "six");
@@ -1098,7 +1104,6 @@ public class Parser {
 
         return new TreeNode(GrammarType.ARRAY_INIT, open_bracket, values, variable.getType());
     }
-
 
     private int textLength(TreeNode text) {
         String value = text.getLeaves().getFirst().getTokenValue().getValue();
@@ -1205,6 +1210,15 @@ public class Parser {
                         new ArrayList<>(),
                         definition.getDataType());
             }
+
+            if (checkType(TokenType.T_OPEN_PARENTHESIS)) {
+                pos--;
+                TreeNode call = parseFunctionCall();
+                if (call.getDataType() == TokenType.T_VOID) {
+                    throw errors.voidFunctionInExpression(name);
+                }
+                return call;
+            }
             Symbol variable = lookupVariable(name);
 
             // <identifier> ::= T_SQUARE <index-value> : one element of an array
@@ -1265,7 +1279,7 @@ public class Parser {
     // <function-list> ::= <function> <function_plus> | ε
     // <function-plus> ::= <function_list> | ε
     // <function> ::= <type> <identifier> T_OPEN_PARENTHESIS <parameters> T_CLOSED_PARENTHESIS <block>
-    private TreeNode parseFuncDeclare(Token type, Token name) {
+    private TreeNode parseFuncDeclare(Token type, Token name, Symbol function) {
         List<TreeNode> leaves = new ArrayList<>();
         expect(TokenType.T_OPEN_PARENTHESIS, "four");
         // Remember which function we are in, so that parseReturn can check the type of each serving
@@ -1275,7 +1289,16 @@ public class Parser {
         // so a local variable cannot have the same name as a parameter
         symbols.enterScope();
         try {
-            leaves.add(parseParameters());
+            TreeNode params = parseParameters();
+            leaves.add(params);
+
+            if (function != null) {
+                List<Symbol> parameterSymbols = new ArrayList<>();
+                for (TreeNode param : params.getLeaves()) {
+                    parameterSymbols.add(symbols.lookup(param.getTokenValue().getValue()));
+                }
+                function.setParameters(parameterSymbols);
+            }
             expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
             leaves.add(parseBlockBody());
             // One of the requirements: "if it's giving, it has to serve" -> a function that is not backrooms must return a value
@@ -1287,6 +1310,52 @@ public class Parser {
             symbols.exitScope();
             currentFunctionType = null;
         }
+    }
+
+    // <function-call> ::= <identifier> T_OPEN_PARENTHESIS <arguments> T_CLOSED_PARENTHESIS
+    // <arguments>     ::= <expression> { T_COMMA <expression> } | ε
+    private TreeNode parseFunctionCall() {
+        Token name = expect(TokenType.T_IDENTIFIER, "a function name");
+        Symbol function = symbols.lookup(name.getValue());
+        if (function == null) {
+            throw errors.unrecognizedVariable(name);
+        }
+
+        if (function.getKind() != SymbolKind.FUNCTION || function.getType() == TokenType.T_STRUCT) {
+            throw errors.notAFunction(name);
+        }
+
+        expect(TokenType.T_OPEN_PARENTHESIS, "four");
+        List<TreeNode> arguments = new ArrayList<>();
+
+        if (!checkType(TokenType.T_CLOSED_PARENTHESIS)) {
+            do {
+                arguments.add(parseExpression());
+            } while (match(TokenType.T_COMMA));
+        }
+
+        expect(TokenType.T_CLOSED_PARENTHESIS, "twenty");
+        List<Symbol> parameters = function.getParameters();
+        if (arguments.size() != parameters.size()) {
+            throw errors.wrongArgumentCount(name, parameters.size(), arguments.size());
+        }
+
+        for (int i = 0; i < arguments.size(); i++) {
+            TreeNode argument = arguments.get(i);
+            Symbol parameter = parameters.get(i);
+            if (parameter.isArray()) {
+                if (argument.getGrammarType() != GrammarType.ARRAY_USED) {
+                    throw errors.argumentMustBeArray(name);
+                }
+            } else {
+                rejectWholeArray(argument, name);
+            }
+            if (argument.getDataType() != parameter.getType()) {
+                throw errors.typeMismatch(parameter.getType(), argument.getDataType(), name);
+            }
+        }
+
+        return new TreeNode(GrammarType.FUNCTION_CALL, name, arguments, function.getType());
     }
 
     // <struct_list> ::= <struct> <struct_list> | ε

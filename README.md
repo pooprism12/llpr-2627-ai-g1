@@ -102,4 +102,7 @@ Test snippets are separated with markers such as:
 ## Team
 
 Programming Languages project - AI Major, Group 1:
-- Duna Meya i Mendoza: duna.meya
+- Duna Meya i Mendoza : duna.meya@salle.url.edu
+- Ryanne Kristoffer Uy : ryannekristoffer.uy@students.salle.url.edu
+- Matthew Jude Vincent Vital : m.vital@salle.url.edu 
+- Julia Escoriza Pons : julia.escoriza@salle.url.edu
