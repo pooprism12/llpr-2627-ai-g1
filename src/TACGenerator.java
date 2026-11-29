@@ -3,6 +3,10 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/*
+TAC Generator: Uses the rootAST that was generated from the parser to write down a .tac file to be used to run the code
+of the programming language on a TAC runner.
+ */
 public class TACGenerator {
     private List<String> TAC_code = new ArrayList<>();
     private TreeNode rootAST;
