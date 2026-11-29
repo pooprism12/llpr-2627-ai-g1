@@ -413,3 +413,13 @@ aura prime four twenty six
     serving 0 slay
 seven
 # END recovery-function-parameters
+
+# BEGIN shadowing-not-allowed
+aura prime four twenty six
+    aura x homo 3 slay
+    farming x to 5 six
+        aura x homo 1 slay
+    seven
+    serving 0 slay
+seven
+# END shadowing-not-allowed

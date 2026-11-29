@@ -83,6 +83,11 @@ public class ParserTestFailure {
     }
 
     @Test
+    void shadowingNotAllowedSnippet() throws IOException {
+        assertSnippetError("shadowing-not-allowed", ErrorKind.DUPLICATE_DECLARATION);
+    }
+
+    @Test
     void functionsNoParametersSnippet() throws IOException {
         assertSnippetError("functions-no-parameters", ErrorKind.INVALID_FUNCTION);
     }

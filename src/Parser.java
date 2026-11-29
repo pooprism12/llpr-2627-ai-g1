@@ -152,7 +152,9 @@ public class Parser {
         }
         Symbol symbol = new Symbol(name.getValue(), type.getDatatype(), kind, isConstant, name);
 
-        if (!symbols.declare(symbol)) {
+        // No shadowing: the name cannot exist in any open scope (an outer block, the parameters or
+        // the global scope), because the TAC uses the same name for both variables
+        if (symbols.lookup(name.getValue()) != null || !symbols.declare(symbol)) {
             throw errors.duplicateDeclaration(name);
         }
 
