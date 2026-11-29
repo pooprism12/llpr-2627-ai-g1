@@ -27,7 +27,16 @@ public class Main {
 
         // Parse and create the AST from the tokens
         Parser parser = new Parser(tokens);
-        parser.run();
+        try {
+            parser.run();
+        } catch (ParserErrorHandler.ParserException e) {
+            // The errors were already shown in the window, here they are also listed in the console
+            System.out.println("Compilation failed with " + parser.getDiagnostics().size() + " error(s):");
+            for (ParserErrorHandler.ParserException error : parser.getDiagnostics()) {
+                System.out.println("  " + error.getMessage());
+            }
+            return;     // The TAC is only generated if the code has no errors
+        }
 
         // Generate the TAC file from the AST
         TACGenerator tac = new TACGenerator(parser.getRootAST());
