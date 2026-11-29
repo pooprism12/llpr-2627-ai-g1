@@ -164,7 +164,7 @@ public class TACGenerator {
         String end = createLabel();
 
         TAC_code.add(convertTripleToString("LABEL", start, null));
-        TAC_code.add(convertTripleToString("GT", counter, loop_count));
+        TAC_code.add(convertTripleToString("GE", counter, loop_count));
         TAC_code.add(convertTripleToString("JMPT", "(" + (TAC_code.size() - 1) + ")", end));
 
         breakAddresses.add(end);
