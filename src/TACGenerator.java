@@ -17,7 +17,8 @@ public class TACGenerator {
 
     /*
     @objective: Writes the TAC_code string list into the path specified
-    @parameters: None
+    @parameters:
+    path: Path of the .tac file to write (String)
     @return: None
     */
     public void writeTACFile(String path) {
@@ -73,7 +74,7 @@ public class TACGenerator {
     /*
     @objective: Helper function to convert the operation to a string to be written onto the tac file
     @parameters:
-    t: token of the operator (TokenType)
+    t: Token of the operator (TokenType)
     @return: converts the token type to a string name representing an operation within the TAC (String)
     */
     private String convertOpName (TokenType t) {
@@ -149,7 +150,7 @@ public class TACGenerator {
     /*
     @objective: Converts the AST node that contains the for loop into TAC
     @parameters:
-        leaf: Node containing the subtree of the for loop
+        leaf: Node containing the subtree of the for loop (TreeNode)
     @return: None
     */
     private void generateFor(TreeNode leaf) {
@@ -175,7 +176,7 @@ public class TACGenerator {
     /*
     @objective: Converts the AST node that contains the switch statement into TAC
     @parameters:
-        leaf: Node containing the subtree of the switch statement
+        leaf: Node containing the subtree of the switch statement (TreeNode)
     @return: None
     */
     private void generateSwitch(TreeNode leaf) {
@@ -220,7 +221,7 @@ public class TACGenerator {
     /*
     @objective: Converts the AST node that contains the return into TAC
     @parameters:
-        leaf: Node containing the return node
+        leaf: Node containing the return node (TreeNode)
     @return: None
     */
     private void generateReturn (TreeNode leaf) {
@@ -239,7 +240,7 @@ public class TACGenerator {
     /*
     @objective: Converts the AST node that contains the function declaration into TAC
     @parameters:
-        leaf: Node containing the subtree of the function declare
+        leaf: Node containing the subtree of the function declare (TreeNode)
     @return: None
     */
     private void generateFuncDeclare (TreeNode leaf) {
@@ -264,7 +265,12 @@ public class TACGenerator {
         }
     }
 
-
+    /*
+    @objective: Converts the AST node that contains the function call into TAC
+    @parameters:
+        leaf: Node containing the subtree of the function call (TreeNode)
+    @return: Represents the register of the operation being used (String)
+    */
     private String generateFuncCall (TreeNode leaf) {
         int i;
         List<String> args = new ArrayList<>();
@@ -280,6 +286,12 @@ public class TACGenerator {
     }
 
 
+    /*
+    @objective: Converts the AST node that contains the while loop into TAC
+    @parameters:
+        leaf: Node containing the subtree of the while loop (TreeNode)
+    @return: None
+    */
     private void generateWhile (TreeNode leaf) {
         String start = createLabel();
         String end = createLabel();
@@ -293,7 +305,12 @@ public class TACGenerator {
         TAC_code.add(convertTripleToString("LABEL", end, null));
     }
 
-
+    /*
+    @objective: Function that creates the structure of the program onto the TAC through converting the global statements before the functions
+    @parameters:
+        leaf: Node containing the tree of the whole program (TreeNode)
+    @return: None
+    */
     private void generateProgram (TreeNode leaf) {
         int i;
         mainLabel = createLabel();
@@ -314,6 +331,12 @@ public class TACGenerator {
     }
 
 
+    /*
+    @objective: Converts the AST node that contains the print statement into TAC
+    @parameters:
+        leaf: Node containing the subtree of the print statement (TreeNode)
+    @return: None
+    */
     private void generatePrint (TreeNode leaf) {
         List<TreeNode> temp_leaves = leaf.getLeaves();
         for (int i = 0; i < temp_leaves.size(); i++) {
@@ -327,6 +350,12 @@ public class TACGenerator {
     }
 
 
+    /*
+    @objective: Converts the AST node that contains the array declaration statement into TAC
+    @parameters:
+        leaf: Node containing the subtree of the array declaration statement (TreeNode)
+    @return: None
+    */
     private void generateArrayDeclare (TreeNode leaf) {
         if (leaf.getDataType() == TokenType.T_STRING) {
             throw new RuntimeException("yeet arrays are not supported in the TAC");
@@ -345,7 +374,12 @@ public class TACGenerator {
         }
     }
 
-
+    /*
+    @objective: Converts the AST node that contains the if statement into TAC
+    @parameters:
+        leaf: Node containing the subtree of the if statement (TreeNode)
+    @return: None
+    */
     private void generateIfStatement (TreeNode leaf) {
         List<TreeNode> temp_leaves = leaf.getLeaves();
         String endLabel = createLabel();
@@ -375,6 +409,12 @@ public class TACGenerator {
         TAC_code.add(convertTripleToString("LABEL", endLabel, null));
     }
 
+    /*
+    @objective: Converts each statement within the block
+    @parameters:
+        leaf: Node that contains the subtree of statements within a block of code
+    @return: None
+    */
     private void generateBlock (TreeNode leaf) {
         List<TreeNode> temp_leaves = leaf.getLeaves();
         for (int i = 0; i < temp_leaves.size(); i++) {
@@ -382,12 +422,24 @@ public class TACGenerator {
         }
     }
 
+    /*
+    @objective: Converts the AST node that contains the scan statement into TAC
+    @parameters:
+        leaf: Node containing the subtree of the scan statement (TreeNode)
+    @return: None
+    */
     private void generateScan (TreeNode leaf) {
         TAC_code.add(convertTripleToString("READ", convertType(leaf.getDataType()), null));
         String reg = "(" + (TAC_code.size() - 1) + ")";
         TAC_code.add(convertTripleToString("MOV", leaf.getLeaves().getFirst().getTokenValue().getValue(), reg));
     }
 
+    /*
+    @objective: Converts the AST node that contains the operations of a statement into TAC
+    @parameters:
+        leaf: Node containing the subtree of the operations of a statement (TreeNode)
+    @return: Represents the register holding the result (String)
+    */
     private String generateOperation (TreeNode leaf) {
         TokenType op = leaf.getTokenValue().getDatatype();
         String arg1 = generateTAC(leaf.getLeaves().getFirst());
@@ -400,12 +452,24 @@ public class TACGenerator {
         return "(" + (TAC_code.size() - 1) + ")";
     }
 
+    /*
+    @objective: Converts the AST node that contains the array being accessed into TAC
+    @parameters:
+        leaf: Node containing the subtree of the array (TreeNode)
+    @return: Represents the register of the value within the array index (String)
+    */
     private String generateArrayAccess (TreeNode leaf) {
         String index = generateTAC(leaf.getLeaves().getFirst());
         TAC_code.add(convertTripleToString("LOAD", leaf.getTokenValue().getValue(), index));
         return "(" + (TAC_code.size() - 1) + ")";
     }
 
+    /*
+    @objective: Converts the AST node that contains the variable declaration statement into TAC
+    @parameters:
+        leaf: Node containing the variable declaration statement (TreeNode)
+    @return: None
+    */
     private void generateVarDeclare (TreeNode leaf) {
         TAC_code.add(convertTripleToString("DECL", leaf.getTokenValue().getValue(), convertType(leaf.getDataType())));
         if (!leaf.getLeaves().isEmpty()) {
@@ -413,12 +477,25 @@ public class TACGenerator {
         }
     }
 
+    /*
+    @objective: Converts the AST node that contains the array assignment statement into TAC
+    @parameters:
+        leaf: Node containing the array assignment statement (TreeNode)
+    @return: None
+    */
     private void generateArrayAssignment (TreeNode leaf) {
         String index = generateTAC(leaf.getLeaves().getFirst());
         String value = generateTAC(leaf.getLeaves().get(1));
         TAC_code.add(convertTripleToString("ADDR", leaf.getTokenValue().getValue(), index));
         TAC_code.add(convertTripleToString("MOV", "(" + (TAC_code.size() - 1) + ")", value));
     }
+
+    /*
+    @objective: Recursive function to process the AST to be turned into a .tac file
+    @parameters:
+        leaf: Node contains the value to be processed to TAC (TreeNode)
+    @return: null values for parts of the TAC that do not need to return a value while others return the register that points to a value
+    */
     private String generateTAC (TreeNode leaf) {
         switch (leaf.getGrammarType()) {
             case PROGRAM:
