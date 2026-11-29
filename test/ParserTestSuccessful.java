@@ -6,7 +6,14 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.junit.jupiter.api.BeforeAll;
+
 public class ParserTestSuccessful {
+    // @Objective: The tests must not open the image windows, otherwise they wait for a click
+    @BeforeAll
+    static void disableWindows() {
+        ParserErrorHandler.setShowWindows(false);
+    }
 
     // @Objective: Test that peek returns the token at the requested offset without consuming it
     // @Input: A list of tokens with a first token of type T_INT and a second token of type T_IDENTIFIER

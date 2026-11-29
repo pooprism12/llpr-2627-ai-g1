@@ -16,6 +16,19 @@ import java.util.List;
 Enumeration on the type of errors that can occur during parsing
  */
 public class ParserErrorHandler {
+    // The tests turn the windows off, so that they do not stop waiting for a click
+    private static boolean showWindows = true;
+
+    /*
+    @objective: Turns on or off the image windows of the errors and the success message
+    @parameters:
+        show: Whether the windows are shown (boolean)
+    @return: None
+     */
+    public static void setShowWindows(boolean show) {
+        showWindows = show;
+    }
+
     // The extends means it's a kind of Java runtime exception, so it can be thrown with throw
     // Static means that this class is associated with the outer class, and can be used without an instance of ParserErrorHandler
     public static final class ParserException extends RuntimeException {
@@ -485,7 +498,7 @@ public class ParserErrorHandler {
             throw new IllegalStateException("Image file not found: " + imagePath.toAbsolutePath());
         }
 
-        if (GraphicsEnvironment.isHeadless()) {
+        if (!showWindows || GraphicsEnvironment.isHeadless()) {
             System.out.println(message + " (image: " + imagePath + ")");
             return;
         }
