@@ -91,6 +91,11 @@ public class ParserTestSuccessful {
     }
 
     @Test
+    void fibonacciSnippetDoesNotThrow() throws IOException {
+        assertSnippetDoesNotThrow("valid-fibonacci");
+    }
+
+    @Test
     void arithmeticExpressionsSnippetDoesNotThrow() throws IOException {
         assertSnippetDoesNotThrow("arithmetic-expressions");
     }

@@ -141,4 +141,23 @@ class TACGeneratorTest {
         int end = tac.indexOf("WRITELN");
         assertTrue(text != -1 && text < value && value < end);
     }
+
+    // @Objective: The recursive Fibonacci calls itself twice and returns the sum of both calls
+    // @Input: The valid-fibonacci snippet
+    // @Output: Inside FUNC fib ... ENDFUNC fib there are two CALL fib, 1 and an ADD of their results
+    @Test
+    void fibonacciIsRecursive() throws IOException {
+        List<String> tac = compile(TestSnippetReaderParser.readSnippet("valid-fibonacci"));
+        int start = tac.indexOf("FUNC\tfib");
+        int end = tac.indexOf("ENDFUNC\tfib");
+        assertTrue(start != -1 && start < end);
+        List<String> body = tac.subList(start, end);
+        assertEquals(2, body.stream().filter(i -> i.equals("CALL\tfib, 1")).count());
+        assertTrue(body.contains("SUB\tn, 1"));
+        assertTrue(body.contains("SUB\tn, 2"));
+        assertTrue(body.stream().anyMatch(i -> i.startsWith("ADD\t(")));
+        assertTrue(body.contains("RET\tn"));
+        // prime calls both versions
+        assertTrue(tac.contains("CALL\tfibIter, 1"));
+    }
 }

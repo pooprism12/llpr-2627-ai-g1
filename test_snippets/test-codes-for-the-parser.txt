@@ -423,3 +423,36 @@ aura prime four twenty six
     serving 0 slay
 seven
 # END shadowing-not-allowed
+
+# BEGIN valid-fibonacci
+aura fib four aura n twenty six
+    tung four 2 lowdiff n twenty six
+        serving n slay
+    seven
+    sahur six
+        serving fib four n - 1 twenty + fib four n - 2 twenty slay
+    seven
+seven
+
+aura fibIter four aura n twenty six
+    aura a homo 0 slay
+    aura b homo 1 slay
+    aura t homo 0 slay
+    aura i homo 0 slay
+    cooking n lowdiff i six
+        t homo a + b slay
+        a homo b slay
+        b homo t slay
+        i homo i + 1 slay
+    seven
+    serving a slay
+seven
+
+aura prime four twenty six
+    aura k homo 0 slay
+    farming k to 10 six
+        yap $fib $ , k , $= $ , fib four k twenty , $iter = $ , fibIter four k twenty slay
+    seven
+    serving 0 slay
+seven
+# END valid-fibonacci
