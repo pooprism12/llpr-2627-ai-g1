@@ -7,15 +7,23 @@ public class TACGenerator {
     private List<String> TAC_code = new ArrayList<>();
     private TreeNode rootAST;
     private int label_count = 0;
-
+    private List<String> breakAddresses = new ArrayList<>();
+    private String mainLabel;
+    private boolean mainScope = false;
     public TACGenerator (TreeNode rootAST) {
         this.rootAST = rootAST;
     }
 
 
+    /*
+    @objective: Writes the TAC_code string list into the path specified
+    @parameters: None
+    @return: None
+    */
     public void writeTACFile(String path) {
         generateTAC(rootAST);
         try (FileWriter writer = new FileWriter(path)) {
+            // For loop to write each Three Address code one line at a time
             for (int i = 0; i < TAC_code.size(); i++) {
                 writer.write(TAC_code.get(i));
                 writer.write("\n");
@@ -26,10 +34,25 @@ public class TACGenerator {
             e.printStackTrace();
         }
     }
+
+    /*
+    @objective: Create unique label names for the TAC to use
+    @parameters: None
+    @return: unique name to give to labels (String)
+    */
     private String createLabel () {
         label_count++;
         return "L" + label_count;
     }
+
+    /*
+    @objective: Create a string that represent a Three Address Code line
+    @parameters:
+    op: Operator (String)
+    arg1: First argument of the line (String)
+    arg2: Second argument of the line (String)
+    @return: returns the Three Address Code line (String)
+    */
     private String convertTripleToString(String op, String arg1, String arg2) {
         StringBuilder command_line = new StringBuilder();
         command_line.append("(");
@@ -47,6 +70,12 @@ public class TACGenerator {
         return command_line.toString();
     }
 
+    /*
+    @objective: Helper function to convert the operation to a string to be written onto the tac file
+    @parameters:
+    t: token of the operator (TokenType)
+    @return: converts the token type to a string name representing an operation within the TAC (String)
+    */
     private String convertOpName (TokenType t) {
         switch (t) {
             case T_EQUAL_EQUAL:
@@ -74,21 +103,35 @@ public class TACGenerator {
             default: throw new RuntimeException(t + " is not a valid Operator");
         }
     }
+
+    /*
+      @objective: Switch case to get the literal values of the variables
+      @parameters:
+      leaf: Node of the value (TreeNode)
+      @return: extracts the literal value from the node and creates a string used for writing the TAC line
+      */
     private String convertValues (TreeNode leaf) {
         switch (leaf.getTokenValue().getDatatype()) {
             case T_TRUE:
                 return "true";
             case T_FALSE:
                 return "false";
-            case T_STRING:
-                return "\"" + leaf.getTokenValue().getValue() + "\"";
+            case T_STRING_LIT:
+                String text = leaf.getTokenValue().getValue();
+                return "\"" + text.substring(1, text.length() - 1) + "\"";
             case T_INT_LIT:
             case T_FLOAT_LIT:
                 return leaf.getTokenValue().getValue();
             default: throw new RuntimeException( leaf.getTokenValue().getValue() + " is an invalid value");
         }
     }
-    // to edit to analyze with arrays
+
+    /*
+    @objective: Switch case to convert the token type to the datatypes found in the TAC excluding the vector datatype
+    @parameters:
+        t: datatype found in the token (TokenType)
+    @return: String containing the datatype equivalent of the TAC
+    */
     private String convertType(TokenType t) {
         switch (t) {
             case T_INT:
@@ -102,111 +145,352 @@ public class TACGenerator {
             default: throw new RuntimeException(t + " is not a valid type");
         }
     }
-    // fix this later
-    private String convertText (TreeNode leaf) {
-        return null;
+
+    /*
+    @objective: Converts the AST node that contains the for loop into TAC
+    @parameters:
+        leaf: Node containing the subtree of the for loop
+    @return: None
+    */
+    private void generateFor(TreeNode leaf) {
+        String counter = leaf.getLeaves().get(0).getTokenValue().getValue();
+        String loop_count = generateTAC(leaf.getLeaves().get(1));
+        String start = createLabel();
+        String end = createLabel();
+
+        TAC_code.add(convertTripleToString("LABEL", start, null));
+        TAC_code.add(convertTripleToString("GT", counter, loop_count));
+        TAC_code.add(convertTripleToString("JMPT", "(" + (TAC_code.size() - 1) + ")", end));
+
+        breakAddresses.add(end);
+        generateTAC(leaf.getLeaves().get(2));
+        breakAddresses.removeLast();
+
+        TAC_code.add(convertTripleToString("ADD", counter, "1"));
+        TAC_code.add(convertTripleToString("MOV", counter, "(" + (TAC_code.size() - 1) + ")"));
+        TAC_code.add(convertTripleToString("JMP", start, null));
+        TAC_code.add(convertTripleToString("LABEL", end, null));
+    }
+
+    /*
+    @objective: Converts the AST node that contains the switch statement into TAC
+    @parameters:
+        leaf: Node containing the subtree of the switch statement
+    @return: None
+    */
+    private void generateSwitch(TreeNode leaf) {
+        List<TreeNode> temp_leaves = leaf.getLeaves();
+        String target;
+        String var_con = generateTAC(temp_leaves.getFirst());
+        String endAddress = createLabel();
+        String defaultAddress = null;
+        int i;
+        List<String> caseLabels = new ArrayList<>();
+        // loop through all the cases of the switch
+        for (i = 1; i < temp_leaves.size(); i++) {
+            TreeNode switchCase = temp_leaves.get(i);
+            String caseLabel = createLabel();
+            caseLabels.add(caseLabel);
+            if (switchCase.getGrammarType() == GrammarType.CASE) {
+                String caseValue = generateTAC(switchCase.getLeaves().getFirst());
+                TAC_code.add(convertTripleToString("EQ", var_con, caseValue));
+                TAC_code.add(convertTripleToString("JMPT", "(" + (TAC_code.size() - 1) + ")", caseLabel));
+            } else {
+                defaultAddress = caseLabel;
+            }
+        }
+        if (defaultAddress != null) {
+            target = defaultAddress;
+        } else {
+            target = endAddress;
+        }
+
+        TAC_code.add(convertTripleToString("JMP", target, null));
+
+        breakAddresses.add(endAddress);
+        for (i = 1; i < temp_leaves.size(); i++) {     // part 2: the bodies
+            TAC_code.add(convertTripleToString("LABEL", caseLabels.get(i - 1), null));
+            generateTAC(temp_leaves.get(i).getLeaves().getLast());   // BLOCK is last in CASE and DEFAULT
+        }
+        breakAddresses.removeLast();
+
+        TAC_code.add(convertTripleToString("LABEL", endAddress, null));
+    }
+
+    /*
+    @objective: Converts the AST node that contains the return into TAC
+    @parameters:
+        leaf: Node containing the return node
+    @return: None
+    */
+    private void generateReturn (TreeNode leaf) {
+        if (mainScope) {
+            TAC_code.add(convertTripleToString("HALT", null, null));
+        } else {
+            if (leaf.getLeaves().isEmpty()) {
+                TAC_code.add(convertTripleToString("RET", null, null));
+            } else {
+                String retValue = generateTAC(leaf.getLeaves().getFirst());
+                TAC_code.add(convertTripleToString("RET", retValue, null));
+            }
+        }
+    }
+
+    /*
+    @objective: Converts the AST node that contains the function declaration into TAC
+    @parameters:
+        leaf: Node containing the subtree of the function declare
+    @return: None
+    */
+    private void generateFuncDeclare (TreeNode leaf) {
+        TreeNode params = leaf.getLeaves().getFirst();
+        TreeNode body = leaf.getLeaves().get(1);
+        if (leaf.getTokenValue().getDatatype() == TokenType.T_MAIN) {
+            TAC_code.add(convertTripleToString("LABEL", mainLabel, null));
+            mainScope = true;
+            generateTAC(body);
+            mainScope = false;
+            TAC_code.add(convertTripleToString("HALT", null, null));
+        }
+        else {
+            String name = leaf.getTokenValue().getValue();
+            TAC_code.add(convertTripleToString("FUNC", name, null));
+            for (int i = 0; i < params.getLeaves().size(); i++)
+                TAC_code.add(convertTripleToString("FORMAL", params.getLeaves().get(i).getTokenValue().getValue(), String.valueOf(i)));
+            generateTAC(body);
+            if (leaf.getDataType() == TokenType.T_VOID)
+                TAC_code.add(convertTripleToString("RET", null, null));
+            TAC_code.add(convertTripleToString("ENDFUNC", name, null));
+        }
+    }
+
+
+    private String generateFuncCall (TreeNode leaf) {
+        int i;
+        List<String> args = new ArrayList<>();
+        List<TreeNode> temp_leaves = leaf.getLeaves();
+        for (i = 0; i < temp_leaves.size(); i++) {
+            args.add(generateTAC(temp_leaves.get(i)));
+        }
+        for (i = 0; i < args.size(); i++) {
+            TAC_code.add(convertTripleToString("PARAM", args.get(i), null));
+        }
+        TAC_code.add(convertTripleToString("CALL", leaf.getTokenValue().getValue(), String.valueOf(args.size())));
+        return "(" + (TAC_code.size() - 1) + ")";
+    }
+
+
+    private void generateWhile (TreeNode leaf) {
+        String start = createLabel();
+        String end = createLabel();
+        TAC_code.add(convertTripleToString("LABEL", start, null));
+        String cond = generateTAC(leaf.getLeaves().getFirst());
+        TAC_code.add(convertTripleToString("JMPF", cond, end));
+        breakAddresses.add(end);
+        generateTAC(leaf.getLeaves().get(1));
+        breakAddresses.removeLast();
+        TAC_code.add(convertTripleToString("JMP", start, null));
+        TAC_code.add(convertTripleToString("LABEL", end, null));
+    }
+
+
+    private void generateProgram (TreeNode leaf) {
+        int i;
+        mainLabel = createLabel();
+        List<TreeNode> temp_leaves = leaf.getLeaves();
+        for (i = 0; i < temp_leaves.size(); i++) {
+            if (temp_leaves.get(i).getGrammarType() != GrammarType.FUNCTION_DECLARE) {
+                generateTAC(temp_leaves.get(i));
+            }
+        }
+
+        TAC_code.add(convertTripleToString("JMP", mainLabel, null));
+
+        for (i = 0; i < temp_leaves.size(); i++) {
+            if (temp_leaves.get(i).getGrammarType() == GrammarType.FUNCTION_DECLARE) {
+                generateTAC(temp_leaves.get(i));
+            }
+        }
+    }
+
+
+    private void generatePrint (TreeNode leaf) {
+        List<TreeNode> temp_leaves = leaf.getLeaves();
+        for (int i = 0; i < temp_leaves.size(); i++) {
+            String item = generateTAC(temp_leaves.get(i));
+            TAC_code.add(convertTripleToString("WRITE", item, null));
+            if ((temp_leaves.get(i).getGrammarType() != GrammarType.TEXT) && (i + 1 < temp_leaves.size() && temp_leaves.get(i + 1).getGrammarType() == GrammarType.TEXT)) {
+                TAC_code.add(convertTripleToString("WRITE", "\" \"", null));
+            }
+        }
+        TAC_code.add(convertTripleToString("WRITELN", null, null));
+    }
+
+
+    private void generateArrayDeclare (TreeNode leaf) {
+        if (leaf.getDataType() == TokenType.T_STRING) {
+            throw new RuntimeException("yeet arrays are not supported in the TAC");
+        }
+        List<TreeNode> temp_leaves = leaf.getLeaves();
+        String var_name = leaf.getTokenValue().getValue();
+        String arr_size = generateTAC(temp_leaves.getFirst());
+        TAC_code.add(convertTripleToString("DECL", var_name, "vector[" + arr_size + "]:" + convertType(leaf.getDataType())));
+        if (temp_leaves.size() > 1) {
+            List<TreeNode> values = temp_leaves.get(1).getLeaves();
+            for (int i = 0; i < values.size(); i++) {
+                String v = generateTAC(values.get(i));         // evaluate the value FIRST
+                TAC_code.add(convertTripleToString("ADDR", var_name, String.valueOf(i)));
+                TAC_code.add(convertTripleToString("MOV", "(" + (TAC_code.size() - 1) + ")", v));
+            }
+        }
+    }
+
+
+    private void generateIfStatement (TreeNode leaf) {
+        List<TreeNode> temp_leaves = leaf.getLeaves();
+        String endLabel = createLabel();
+
+        String next = createLabel();
+        String condition = generateTAC(temp_leaves.getFirst());
+        TAC_code.add(convertTripleToString("JMPF", condition, next));
+        generateTAC(temp_leaves.get(1));
+        TAC_code.add(convertTripleToString("JMP", endLabel, null));
+        TAC_code.add(convertTripleToString("LABEL", next, null));
+
+
+        for (int i = 2; i < temp_leaves.size(); i++) {
+            TreeNode part = temp_leaves.get(i);
+            if (part.getLeaves().size() == 2) {
+                String nextElif = createLabel();
+                String elifCond = generateTAC(part.getLeaves().get(0));
+                TAC_code.add(convertTripleToString("JMPF", elifCond, nextElif));
+                generateTAC(part.getLeaves().get(1));
+                TAC_code.add(convertTripleToString("JMP", endLabel, null));
+                TAC_code.add(convertTripleToString("LABEL", nextElif, null));
+            } else {
+                generateTAC(part.getLeaves().getFirst());
+            }
+        }
+
+        TAC_code.add(convertTripleToString("LABEL", endLabel, null));
+    }
+
+    private void generateBlock (TreeNode leaf) {
+        List<TreeNode> temp_leaves = leaf.getLeaves();
+        for (int i = 0; i < temp_leaves.size(); i++) {
+            generateTAC(temp_leaves.get(i));
+        }
+    }
+
+    private void generateScan (TreeNode leaf) {
+        TAC_code.add(convertTripleToString("READ", convertType(leaf.getDataType()), null));
+        String reg = "(" + (TAC_code.size() - 1) + ")";
+        TAC_code.add(convertTripleToString("MOV", leaf.getLeaves().getFirst().getTokenValue().getValue(), reg));
+    }
+
+    private String generateOperation (TreeNode leaf) {
+        TokenType op = leaf.getTokenValue().getDatatype();
+        String arg1 = generateTAC(leaf.getLeaves().getFirst());
+        if (op == TokenType.T_NOT) {
+            TAC_code.add(convertTripleToString("NOT", arg1, null));
+            return "(" + (TAC_code.size() - 1) + ")";
+        }
+        String arg2 = generateTAC(leaf.getLeaves().get(1));
+        TAC_code.add(convertTripleToString(convertOpName(op), arg1, arg2));
+        return "(" + (TAC_code.size() - 1) + ")";
+    }
+
+    private String generateArrayAccess (TreeNode leaf) {
+        String index = generateTAC(leaf.getLeaves().getFirst());
+        TAC_code.add(convertTripleToString("LOAD", leaf.getTokenValue().getValue(), index));
+        return "(" + (TAC_code.size() - 1) + ")";
+    }
+
+    private void generateVarDeclare (TreeNode leaf) {
+        TAC_code.add(convertTripleToString("DECL", leaf.getTokenValue().getValue(), convertType(leaf.getDataType())));
+        if (!leaf.getLeaves().isEmpty()) {
+            TAC_code.add(convertTripleToString("MOV", leaf.getTokenValue().getValue(), generateTAC(leaf.getLeaves().getFirst())));
+        }
+    }
+
+    private void generateArrayAssignment (TreeNode leaf) {
+        String index = generateTAC(leaf.getLeaves().getFirst());
+        String value = generateTAC(leaf.getLeaves().get(1));
+        TAC_code.add(convertTripleToString("ADDR", leaf.getTokenValue().getValue(), index));
+        TAC_code.add(convertTripleToString("MOV", "(" + (TAC_code.size() - 1) + ")", value));
     }
     private String generateTAC (TreeNode leaf) {
-        List<TreeNode> temp_leaves;
         switch (leaf.getGrammarType()) {
             case PROGRAM:
+                generateProgram(leaf);
+                return null;
             case BLOCK:
-                temp_leaves = leaf.getLeaves();
-                for (int i = 0; i < temp_leaves.size(); i++) {
-                    generateTAC(temp_leaves.get(i));
-                }
+                generateBlock(leaf);
                 return null;
             case IMPORT:
             case DEFINE:
-            // Struct not usable within the TAC
             case STRUCT:
                 return null;
             case FUNCTION_DECLARE:
-                generateTAC(leaf.getLeaves().get(1));
-                TAC_code.add(convertTripleToString("HALT", null, null));
+                generateFuncDeclare(leaf);
+                return null;
+            case FUNCTION_CALL:
+                return generateFuncCall(leaf);
+            case RETURN:
+                generateReturn(leaf);
                 return null;
             case VAR_DECLARE:
-                TAC_code.add(convertTripleToString("DECL", leaf.getTokenValue().getValue(), convertType(leaf.getDataType())));
-                if (!leaf.getLeaves().isEmpty()) {
-                    TAC_code.add(convertTripleToString("MOV", leaf.getTokenValue().getValue(), generateTAC(leaf.getLeaves().getFirst())));
-                }
+                generateVarDeclare(leaf);
                 return null;
             case ASSIGNMENT:
                 TAC_code.add(convertTripleToString("MOV", leaf.getTokenValue().getValue(), generateTAC(leaf.getLeaves().getFirst())));
                 return null;
             case VALUE:
                 return convertValues(leaf);
+            case TEXT:
+                return convertValues(leaf.getLeaves().getFirst());
             case PRINT:
-                temp_leaves = leaf.getLeaves();
-                for (int i = 0; i < temp_leaves.size(); i++) {
-                    generateTAC(temp_leaves.get(i));
-                }
-                TAC_code.add(convertTripleToString("WRITELN", null, null));
+                generatePrint(leaf);
                 return null;
             case SCAN:
-                TAC_code.add(convertTripleToString("READ", convertType(leaf.getDataType()), null));
-                String reg = "(" + (TAC_code.size() - 1) + ")";
-                TAC_code.add(convertTripleToString("MOV", leaf.getLeaves().getFirst().getTokenValue().getValue(), reg));
+                generateScan(leaf);
                 return null;
             case EXPRESSION:
             case TERM:
             case CONDITION:
             case LOGIC_OPS:
-                TokenType op = leaf.getTokenValue().getDatatype();
-                String arg1 = generateTAC(leaf.getLeaves().getFirst());
-                if (op == TokenType.T_NOT) {
-                    TAC_code.add(convertTripleToString("NOT", arg1, null));
-                    return "(" + (TAC_code.size() - 1) + ")";
-                }
-                String arg2 = generateTAC(leaf.getLeaves().get(1));
-                TAC_code.add(convertTripleToString(convertOpName(op), arg1, arg2));
-                return "(" + (TAC_code.size() - 1) + ")";
+                return generateOperation(leaf);
             case VAR_USED:
                 return leaf.getTokenValue().getValue();
             case EXIT:
             case ABORT:
-            case RETURN:
                 TAC_code.add(convertTripleToString("HALT", null, null));
                 return null;
             case WHILE:
-                String start = createLabel();
-                String end   = createLabel();
-                TAC_code.add(convertTripleToString("LABEL", start, null));
-                String cond = generateTAC(leaf.getLeaves().get(0));
-                TAC_code.add(convertTripleToString("JMPF", cond, end));
-                generateTAC(leaf.getLeaves().get(1));
-                TAC_code.add(convertTripleToString("JMP", start, null));
-                TAC_code.add(convertTripleToString("LABEL", end, null));
+                generateWhile(leaf);
                 return null;
-            case IF_STATEMENT: {
-                temp_leaves = leaf.getLeaves();   // [cond, BLOCK, (ELIF or ELSE)*]
-                String endLabel = createLabel();
-
-                String next = createLabel();
-                String condition = generateTAC(temp_leaves.getFirst());
-                TAC_code.add(convertTripleToString("JMPF", condition, next));
-                generateTAC(temp_leaves.get(1));
-                TAC_code.add(convertTripleToString("JMP", endLabel, null));
-                TAC_code.add(convertTripleToString("LABEL", next, null));
-
-                // the elifs and the else
-                for (int i = 2; i < temp_leaves.size(); i++) {
-                    TreeNode part = temp_leaves.get(i);
-                    if (part.getLeaves().size() == 2) {            // elif: [cond, BLOCK]
-                        String nextElif = createLabel();
-                        String elifCond = generateTAC(part.getLeaves().get(0));
-                        TAC_code.add(convertTripleToString("JMPF", elifCond, nextElif));
-                        generateTAC(part.getLeaves().get(1));
-                        TAC_code.add(convertTripleToString("JMP", endLabel, null));
-                        TAC_code.add(convertTripleToString("LABEL", nextElif, null));
-                    } else {                                        // else: [BLOCK]
-                        generateTAC(part.getLeaves().getFirst());
-                    }
-                }
-
-                TAC_code.add(convertTripleToString("LABEL", endLabel, null));
+            case IF_STATEMENT:
+                generateIfStatement(leaf);
                 return null;
-            }
+            case ARRAY_DECLARE:
+                generateArrayDeclare(leaf);
+                return null;
+            case ARRAY_ASSIGNMENT:
+                generateArrayAssignment(leaf);
+                return null;
+            case ARRAY_ACCESS:
+                return generateArrayAccess(leaf);
+            case ARRAY_USED:
+                return leaf.getTokenValue().getValue();
+            case BREAK:
+                TAC_code.add(convertTripleToString("JMP", breakAddresses.get(breakAddresses.size() - 1), null));
+                return null;
+            case SWITCH:
+                generateSwitch(leaf);
+                return null;
+            case FOR:
+                generateFor(leaf);
+                return null;
 
         }
         return null;

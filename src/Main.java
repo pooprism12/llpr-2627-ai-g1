@@ -19,14 +19,18 @@ public class Main {
             reader.close();
         }
 
+        // Tokenize the text file containing the code and print all the tokens within the code
         List<Token> tokens = new Scanner(excerpt.toString()).tokenize();
-        for (Token t : tokens) {
-            System.out.println(t);
+        for (int i = 0; i < tokens.size(); i++) {
+            System.out.println(tokens.get(i));
         }
 
+        // Parse and create the AST from the tokens
         Parser parser = new Parser(tokens);
         parser.run();
-        //  TACGenerator tac = new TACGenerator(parser.getRootAST());
-        //  tac.writeTACFile("code.tac");
+
+        // Generate the TAC file from the AST
+        TACGenerator tac = new TACGenerator(parser.getRootAST());
+        tac.writeTACFile("code.tac");
     }
 }
