@@ -361,14 +361,19 @@ public class TACGenerator {
     @return: None
     */
     private void generateArrayDeclare (TreeNode leaf) {
-        if (leaf.getDataType() == TokenType.T_STRING) {
-            throw new RuntimeException("yeet arrays are not supported in the TAC");
-        }
         List<TreeNode> temp_leaves = leaf.getLeaves();
         String var_name = leaf.getTokenValue().getValue();
         String arr_size = generateTAC(temp_leaves.getFirst());
         TAC_code.add(convertTripleToString("DECL", var_name, "vector[" + arr_size + "]:" + convertType(leaf.getDataType())));
-        if (temp_leaves.size() > 1) {
+        if (temp_leaves.size() > 1 && temp_leaves.get(1).getGrammarType() == GrammarType.TEXT) {
+            // yeet array initialized with a text ($hello$): one char per position, without the two $
+            String text = temp_leaves.get(1).getLeaves().getFirst().getTokenValue().getValue();
+            for (int i = 1; i < text.length() - 1; i++) {
+                TAC_code.add(convertTripleToString("ADDR", var_name, String.valueOf(i - 1)));
+                TAC_code.add(convertTripleToString("MOV", "(" + (TAC_code.size() - 1) + ")", "\"" + text.charAt(i) + "\""));
+            }
+        } else if (temp_leaves.size() > 1) {
+            // Array initialized with a list (six ... seven)
             List<TreeNode> values = temp_leaves.get(1).getLeaves();
             for (int i = 0; i < values.size(); i++) {
                 String v = generateTAC(values.get(i));         // evaluate the value FIRST
