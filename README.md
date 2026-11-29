@@ -58,6 +58,7 @@ test/
   SymbolTableTest.java      Unit tests of the symbol table
   ParserTestSuccessful.java Integration tests (scanner + parser) of valid programs
   ParserTestFailure.java    Integration tests of programs with errors
+  TACGeneratorTest.java     Integration tests (scanner + parser + TAC)
 test_snippets/
   test-codes-for-the-parser.txt
 DFAtable.csv                DFA states and transitions
@@ -112,4 +113,4 @@ Programming Languages project - AI Major, Group 1:
 - Duna Meya i Mendoza : duna.meya@salle.url.edu
 - Ryanne Kristoffer Uy : ryannekristoffer.uy@students.salle.url.edu
 - Matthew Jude Vincent Vital : m.vital@salle.url.edu 
-- Julia Escoriza Pons : julia.escoriza@salle.url.edu
+- Júlia Escoriza Pons : julia.escoriza@salle.url.edu
