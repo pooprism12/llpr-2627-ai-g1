@@ -72,23 +72,6 @@ images/                     Error/report images
 - IntelliJ IDEA is recommended because the repository includes an IntelliJ project configuration
 
 ## Build and run
-
-### Running the code examples
-
-The compiler always reads the program from `code.txt` (in the repository root) and writes
-the generated three-address code to `code.tac`.
-
-- `code.txt` already contains a complete example (functions, recursion, arrays, conditionals and prints).
-- More examples are in `test_snippets/test-codes-for-the-parser.txt`. Each one is between
-  `# BEGIN <name>` and `# END <name>`; names starting with `valid-` compile correctly, and
-  the rest show a specific error (e.g. `duplicate-id`, `missing-slay`, `scope-issues`).
-
-To run any example:
-1. Copy the code between its `# BEGIN` and `# END` lines (without those lines) into `code.txt`.
-2. Run `Main` (see the steps above).
-3. If the program is valid, the tokens and the AST are printed and `code.tac` is generated.
-   If not, an error window appears and the errors are listed in the console.
-
 ### IntelliJ IDEA (recommended)
 
 1. Open the project folder in IntelliJ IDEA.
@@ -112,6 +95,20 @@ java -cp out\production\llpr-2627-ai-g1 Main
 ```
 
 The scanner loads `DFAtable.csv`, so run the program from the repository root.
+
+### Running the code examples
+
+The compiler always reads the program from `code.txt` (in the repository root) and writes
+the generated three-address code to `code.tac`.
+
+- `code.txt` already contains a complete example (functions, recursion, arrays, conditionals and prints).
+- More examples are in `test_snippets/test-codes-for-the-parser.txt`. Each one is between `# BEGIN <name>` and `# END <name>`. The ones that compile correctly are the `valid-*` snippets, `arithmetic-expressions` and `switch-and-struct`; the rest show a specific error (e.g. `duplicate-id`, `missing-slay`, `scope-issues`).
+
+To run any example:
+1. Copy the code between its `# BEGIN` and `# END` lines (without those lines) into `code.txt`.
+2. Run `Main` (see the steps above).
+3. If the program is valid, the tokens and the AST are printed and `code.tac` is generated.
+   If not, an error window appears and the errors are listed in the console.
 
 ## Tests
 
