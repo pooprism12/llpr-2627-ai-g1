@@ -95,7 +95,7 @@ javac -encoding UTF-8 -d out\production\llpr-2627-ai-g1 src\*.java
 java -cp out\production\llpr-2627-ai-g1 Main
 ```
 
-The scanner loads `DFATable.csv`, so run the program from the repository root.
+The scanner loads `DFAtable.csv`, so run the program from the repository root.
 
 ## Tests
 
