@@ -38,7 +38,7 @@ public class Scanner {
         String token_string;
         int begin_index = 0;
         while (i < input.length()) {
-            while (i < input.length() && Character.isWhitespace(input.charAt(i))) {   // línea 35
+            while (i < input.length() && Character.isWhitespace(input.charAt(i))) {
                 if (input.charAt(i) == '\n') {
                     line++;
                 }
@@ -64,7 +64,7 @@ public class Scanner {
                 continue;
             }
 
-            while (i < input.length() && !Character.isWhitespace(input.charAt(i))) {  // línea 39
+            while (i < input.length() && !Character.isWhitespace(input.charAt(i))) {
                 i++;
             }
             token_string = input.substring(begin_index,i);

@@ -83,7 +83,6 @@ public class DFATable {
                 }
             }
         }
-        // TODO: validate the CSV (unknown states, wrong number of columns...) with clear errors
         return table;
     }
 
