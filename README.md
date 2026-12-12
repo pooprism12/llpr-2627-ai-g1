@@ -120,10 +120,3 @@ Test snippets are separated with markers such as:
 # BEGIN valid-cases1
 # END valid-cases1
 ```
-## Team
-
-Programming Languages project - AI Major, Group 1:
-- Duna Meya i Mendoza : duna.meya@salle.url.edu
-- Ryanne Kristoffer Uy : ryannekristoffer.uy@students.salle.url.edu
-- Matthew Jude Vincent Vital : m.vital@salle.url.edu 
-- Júlia Escoriza Pons : julia.escoriza@salle.url.edu
